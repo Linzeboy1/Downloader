@@ -1,0 +1,94 @@
+@echo off
+setlocal enabledelayedexpansion
+chcp 65001 >nul
+cd /d "%~dp0"
+echo ==============================================
+echo   Downloader-installer bouwen - enkele minuten
+echo ==============================================
+echo.
+if not exist youtube_downloader.py (
+  echo youtube_downloader.py staat niet in dezelfde map als dit bestand.
+  goto fout
+)
+if not exist installer.iss (
+  echo installer.iss staat niet in dezelfde map als dit bestand.
+  goto fout
+)
+set VER=
+for /f "usebackq" %%V in (`py -c "import re;print(re.search(r'APP_VERSION\s*=\s*.([0-9.]+).',open('youtube_downloader.py').read()).group(1))"`) do set VER=%%V
+if "!VER!"=="" (
+  echo Kon het versienummer niet lezen uit youtube_downloader.py.
+  goto fout
+)
+echo Versie: !VER!
+echo.
+set ICON=
+if exist icon.ico set ICON=--icon "%~dp0icon.ico" --add-data "%~dp0icon.ico;."
+if not exist icon.ico echo LET OP: icon.ico staat niet in deze map. Zonder dit bestand krijgt de app geen pictogram.
+echo [1/4] Onderdelen installeren...
+py -m pip install -U pip pyinstaller yt-dlp imageio-ffmpeg
+if errorlevel 1 goto fout
+py -m pip install -U spotdl
+set EXTRA=
+py -c "import spotdl" >nul 2>nul
+if not errorlevel 1 (
+  set EXTRA=--collect-all spotdl --copy-metadata spotdl
+  for %%M in (ytmusicapi pykakasi syncedlyrics spotipy) do (
+    py -c "import %%M" >nul 2>nul
+    if not errorlevel 1 set EXTRA=!EXTRA! --collect-all %%M
+  )
+) else (
+  echo Let op: spotDL kon niet worden geinstalleerd. De app werkt dan zonder Spotify.
+)
+echo.
+echo [2/4] Programma bouwen...
+py -m PyInstaller --noconfirm --clean --onedir --noconsole --name Downloader !ICON! --collect-all yt_dlp --collect-all imageio_ffmpeg !EXTRA! youtube_downloader.py
+if errorlevel 1 goto fout
+echo.
+echo [3/4] Inno Setup zoeken...
+call :zoek_iscc
+if "!ISCC!"=="" (
+  echo Inno Setup is niet gevonden. Het wordt nu geinstalleerd via winget...
+  winget install --id JRSoftware.InnoSetup -e --silent --accept-package-agreements --accept-source-agreements
+  call :zoek_iscc
+)
+if "!ISCC!"=="" (
+  echo Inno Setup kon niet worden gevonden of geinstalleerd.
+  echo Installeer het zelf via https://jrsoftware.org/isdl.php en draai dit script opnieuw.
+  goto fout
+)
+echo Gevonden: !ISCC!
+echo.
+echo [4/4] Installer maken...
+"!ISCC!" /Qp /DAppVersion=!VER! installer.iss
+if errorlevel 1 goto fout
+copy /y "installer_output\Downloader-Setup.exe" "Downloader-Setup.exe" >nul
+set HASH=
+for /f "usebackq" %%H in (`powershell -NoProfile -Command "(Get-FileHash -Algorithm SHA256 'Downloader-Setup.exe').Hash.ToLower()"`) do set HASH=%%H
+echo.
+echo ==============================================
+echo   Klaar!
+echo ==============================================
+echo Installer: %~dp0Downloader-Setup.exe
+echo.
+echo Dubbelklik daarop om Downloader te installeren (bureaublad, startmenu en verwijderen via Instellingen).
+echo.
+echo Een update uitbrengen? Maak op GitHub een release met tag v!VER! en upload Downloader-Setup.exe.
+echo Zet dit in de beschrijving van de release, dan controleert de app de download:
+echo   sha256: !HASH!
+echo.
+pause
+exit /b 0
+
+:zoek_iscc
+set ISCC=
+if exist "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" set ISCC=%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe
+if exist "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" set ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe
+if exist "%ProgramFiles%\Inno Setup 6\ISCC.exe" set ISCC=%ProgramFiles%\Inno Setup 6\ISCC.exe
+exit /b 0
+
+:fout
+echo.
+echo Er ging iets mis. Maak een screenshot van dit venster en stuur het naar mij.
+pause
+exit /b 1
