@@ -26,7 +26,7 @@ set ICON=
 if exist icon.ico set ICON=--icon "%~dp0icon.ico" --add-data "%~dp0icon.ico;."
 if not exist icon.ico echo LET OP: icon.ico staat niet in deze map. Zonder dit bestand krijgt de app geen pictogram.
 echo [1/4] Onderdelen installeren...
-py -m pip install -U pip pyinstaller yt-dlp imageio-ffmpeg
+py -m pip install -U pip pyinstaller "yt-dlp[default]" imageio-ffmpeg pillow
 if errorlevel 1 goto fout
 py -m pip install -U spotdl
 set EXTRA=
@@ -41,8 +41,20 @@ if not errorlevel 1 (
   echo Let op: spotDL kon niet worden geinstalleerd. De app werkt dan zonder Spotify.
 )
 echo.
+echo Deno (JavaScript-runtime voor YouTube) ophalen...
+if not exist deno.exe powershell -NoProfile -Command "try { $ProgressPreference='SilentlyContinue'; Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip' -OutFile 'deno.zip'; Expand-Archive -Force 'deno.zip' -DestinationPath '.'; Remove-Item 'deno.zip' } catch { Write-Host $_.Exception.Message; exit 1 }"
+set DENO=
+if exist deno.exe set DENO=--add-data "%~dp0deno.exe;."
+if not exist deno.exe echo LET OP: deno kon niet worden opgehaald. De app werkt dan, maar sommige YouTube-formaten kunnen ontbreken.
+set EJS=
+py -c "import yt_dlp_ejs" >nul 2>nul
+if not errorlevel 1 set EJS=--collect-all yt_dlp_ejs
+set CURL=
+py -c "import curl_cffi" >nul 2>nul
+if not errorlevel 1 set CURL=--collect-all curl_cffi
+echo.
 echo [2/4] Programma bouwen...
-py -m PyInstaller --noconfirm --clean --onedir --noconsole --name Downloader !ICON! --collect-all yt_dlp --collect-all imageio_ffmpeg !EXTRA! youtube_downloader.py
+py -m PyInstaller --noconfirm --clean --onedir --noconsole --name Downloader !ICON! --collect-all yt_dlp --collect-all imageio_ffmpeg --hidden-import PIL._tkinter_finder !DENO! !EJS! !CURL! !EXTRA! youtube_downloader.py
 if errorlevel 1 goto fout
 echo.
 echo [3/4] Inno Setup zoeken...
