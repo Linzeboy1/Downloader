@@ -31,10 +31,14 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-APP_VERSION = "2.5.1"
+APP_VERSION = "2.5.3"
 # Waar de app naar updates zoekt: GitHub "gebruiker/repo" of een https-link naar een update.json.
 # Je kunt dit ook in de app invullen onder Instellingen > Updates.
 DEFAULT_UPDATE_SOURCE = "Linzeboy1/Downloader"
+REPORT_URL = "https://github.com/" + DEFAULT_UPDATE_SOURCE + "/issues/new"
+ARCHIVE_DIR = Path.home() / ".downloader_archive"
+COOKIE_BROWSERS = [("", "Geen"), ("firefox", "Firefox"), ("chrome", "Chrome"), ("edge", "Edge"),
+                   ("brave", "Brave"), ("opera", "Opera"), ("vivaldi", "Vivaldi")]
 CONFIG = Path.home() / ".youtube_downloader.json"
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -140,7 +144,7 @@ TR = {
     "Alle items uit de geschiedenis verwijderen?\n(Je gedownloade bestanden blijven staan.)": ("Remove all items from the history?\n(Your downloaded files will be kept.)", "Alle Einträge aus dem Verlauf löschen?\n(Deine heruntergeladenen Dateien bleiben erhalten.)", "Supprimer tous les éléments de l'historique ?\n(Vos fichiers téléchargés sont conservés.)", "¿Eliminar todos los elementos del historial?\n(Tus archivos descargados se conservarán.)"),
     # ---- instellingen
     "STANDAARD OPSLAAN IN": ("DEFAULT SAVE LOCATION", "STANDARD-SPEICHERORT", "DOSSIER D'ENREGISTREMENT PAR DÉFAUT", "CARPETA PREDETERMINADA"),
-    "Map openen als een download klaar is": ("Open the folder when a download is finished", "Ordner öffnen, wenn ein Download fertig ist", "Ouvrir le dossier quand un téléchargement est terminé", "Abrir la carpeta cuando termine una descarga"),
+    "Map openen als een download klaar is": ("Open the folder when a download finishes", "Ordner öffnen, wenn ein Download fertig ist", "Ouvrir le dossier à la fin d'un téléchargement", "Abrir la carpeta al terminar una descarga"),
     "OPSTARTEN": ("STARTUP", "START", "DÉMARRAGE", "INICIO"),
     "Tip: F11 = volledig scherm, Esc = terug.": ("Tip: F11 = full screen, Esc = back.", "Tipp: F11 = Vollbild, Esc = zurück.", "Astuce : F11 = plein écran, Échap = retour.", "Consejo: F11 = pantalla completa, Esc = volver."),
     "TAAL": ("LANGUAGE", "SPRACHE", "LANGUE", "IDIOMA"),
@@ -148,14 +152,16 @@ TR = {
     "De app moet opnieuw starten om de taal te wijzigen. Nu opnieuw starten?": ("The app needs to restart to change the language. Restart now?", "Die App muss neu gestartet werden, um die Sprache zu ändern. Jetzt neu starten?", "L'application doit redémarrer pour changer de langue. Redémarrer maintenant ?", "La aplicación debe reiniciarse para cambiar el idioma. ¿Reiniciar ahora?"),
     "Kon de app niet opnieuw starten:\n{err}": ("Could not restart the app:\n{err}", "Die App konnte nicht neu gestartet werden:\n{err}", "Impossible de redémarrer l'application :\n{err}", "No se pudo reiniciar la aplicación:\n{err}"),
     "ONTWIKKELAAR": ("DEVELOPER", "ENTWICKLER", "DÉVELOPPEUR", "DESARROLLADOR"),
-    "Dev mode (extra tab met live log en tools)": ("Dev mode (extra tab with live log and tools)", "Dev-Modus (zusätzlicher Tab mit Live-Log und Werkzeugen)", "Mode développeur (onglet supplémentaire avec journal et outils)", "Modo desarrollador (pestaña extra con registro y herramientas)"),
+    "Dev mode (extra tab met live log en tools)": ("Dev mode (live log and tools)", "Dev-Modus (Live-Log und Werkzeuge)", "Mode développeur (journal et outils)", "Modo desarrollador (registro y herramientas)"),
     "Snelkoppeling: Ctrl+Shift+D": ("Shortcut: Ctrl+Shift+D", "Tastenkürzel: Strg+Umschalt+D", "Raccourci : Ctrl+Maj+D", "Atajo: Ctrl+Mayús+D"),
     "UPDATES": ("UPDATES", "UPDATES", "MISES À JOUR", "ACTUALIZACIONES"),
     "Huidige versie: {v}": ("Current version: {v}", "Aktuelle Version: {v}", "Version actuelle : {v}", "Versión actual: {v}"),
     "Controleer op updates": ("Check for updates", "Nach Updates suchen", "Rechercher des mises à jour", "Buscar actualizaciones"),
     "Automatisch controleren bij het opstarten": ("Check automatically at startup", "Beim Start automatisch prüfen", "Vérifier automatiquement au démarrage", "Buscar automáticamente al iniciar"),
     "UPDATE-BRON": ("UPDATE SOURCE", "UPDATE-QUELLE", "SOURCE DES MISES À JOUR", "ORIGEN DE ACTUALIZACIONES"),
-    "GitHub 'gebruiker/repo' of een https-link naar update.json": ("GitHub 'user/repo' or an https link to update.json", "GitHub 'Benutzer/Repo' oder ein https-Link zu update.json", "GitHub « utilisateur/dépôt » ou un lien https vers update.json", "GitHub 'usuario/repo' o un enlace https a update.json"),
+    "Standaard": ("Default", "Standard", "Par défaut", "Predeterminado"),
+    "Updates komen van GitHub: {src}": ("Updates come from GitHub: {src}", "Updates kommen von GitHub: {src}", "Les mises à jour viennent de GitHub : {src}", "Las actualizaciones vienen de GitHub: {src}"),
+    "GitHub-link of 'gebruiker/repo', of een https-link naar update.json": ("GitHub link or 'user/repo', or an https link to update.json", "GitHub-Link oder 'Benutzer/Repo' oder ein https-Link zu update.json", "Lien GitHub ou « utilisateur/dépôt », ou lien https vers update.json", "Enlace de GitHub o 'usuario/repo', o enlace https a update.json"),
     "Gemaximaliseerd": ("Maximized", "Maximiert", "Agrandie", "Maximizada"),
     "Volledig scherm": ("Full screen", "Vollbild", "Plein écran", "Pantalla completa"),
     "Normaal venster": ("Normal window", "Normales Fenster", "Fenêtre normale", "Ventana normal"),
@@ -197,6 +203,9 @@ TR = {
     "Update downloaden": ("Downloading update", "Update wird heruntergeladen", "Téléchargement de la mise à jour", "Descargando actualización"),
     "Versie {v} wordt gedownload...": ("Downloading version {v}...", "Version {v} wird heruntergeladen...", "Téléchargement de la version {v}...", "Descargando la versión {v}..."),
     "Starten...": ("Starting...", "Wird gestartet...", "Démarrage...", "Iniciando..."),
+    "Bezig met annuleren...": ("Cancelling...", "Wird abgebrochen...", "Annulation en cours...", "Cancelando..."),
+    "Download geannuleerd.": ("Download cancelled.", "Download abgebrochen.", "Téléchargement annulé.", "Descarga cancelada."),
+    "Geannuleerd": ("Cancelled", "Abgebrochen", "Annulé", "Cancelado"),
     "Annuleren": ("Cancel", "Abbrechen", "Annuler", "Cancelar"),
     "De controlesom van het bestand klopt niet. Update afgebroken.": ("The file's checksum does not match. Update aborted.", "Die Prüfsumme der Datei stimmt nicht. Update abgebrochen.", "La somme de contrôle du fichier ne correspond pas. Mise à jour annulée.", "La suma de verificación del archivo no coincide. Actualización cancelada."),
     "Update mislukt": ("Update failed", "Update fehlgeschlagen", "Échec de la mise à jour", "Error en la actualización"),
@@ -263,7 +272,8 @@ STARTS = [("Gemaximaliseerd", "max"), ("Volledig scherm", "full"), ("Normaal ven
 
 DEFAULT_CFG = {"folder": "", "start_mode": "max", "open_after": True,
                "dev": False, "verbose": False, "history": [],
-               "update_source": DEFAULT_UPDATE_SOURCE, "auto_update": True, "language": ""}
+               "update_source": DEFAULT_UPDATE_SOURCE, "auto_update": True, "language": "",
+               "tags": True, "sound": True, "cookies_browser": ""}
 
 
 # ---------------------------------------------------------------- hulpfuncties
@@ -487,11 +497,53 @@ def fmt_dur(sec):
     h, r = divmod(sec, 3600)
     m, s = divmod(r, 60)
     if h:
-        return f"{h}u {m:02d}m"
+        return f"{h}{'u' if LANG == 'nl' else 'h'} {m:02d}m"
     return f"{m}m {s:02d}s" if m else f"{s}s"
 
 
-def merge_files(ffmpeg, files, out, fmt, workdir, quality, log=None):
+class DownloadCancelled(BaseException):
+    """Wordt gegooid als je op Annuleren klikt. Bewust geen Exception: yt-dlp mag dit niet 'opvangen en doorgaan'."""
+
+
+def kill_tree(proc):
+    """Stopt een proces en alles wat het zelf gestart heeft (zoals ffmpeg)."""
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, creationflags=NOWIN)
+        else:
+            proc.kill()
+    except Exception:
+        pass
+
+
+def purge_partials(folder, since, extra=()):
+    """Verwijdert onafgemaakte restbestanden van deze download (.part, .ytdl, losse deelbestanden).
+    Alleen bestanden die tijdens deze download zijn gemaakt, en alleen in de map zelf en de mappen direct daarin."""
+    removed = 0
+    folder = Path(folder)
+    try:
+        for f in list(folder.glob("*")) + list(folder.glob("*/*")):
+            try:
+                if (f.is_file() and f.stat().st_mtime >= since - 2 and (
+                        f.suffix.lower() in (".part", ".ytdl", ".temp", ".tmp")
+                        or re.search(r"\.f(?:\d+|hls|http|dash)[\w-]*\.\w+$", f.name))):
+                    f.unlink()
+                    removed += 1
+            except OSError:
+                pass
+    except OSError:
+        pass
+    for x in extra:
+        try:
+            if x and Path(x).is_file():
+                Path(x).unlink()
+                removed += 1
+        except OSError:
+            pass
+    return removed
+
+
+def merge_files(ffmpeg, files, out, fmt, workdir, quality, log=None, cancel=None, set_proc=None):
     """Voegt alle bestanden samen tot 1 bestand. quality: kbps (mp3) of hoogte (mp4, 0 = 1080)."""
     workdir = Path(workdir)
     names = []
@@ -537,11 +589,20 @@ def merge_files(ffmpeg, files, out, fmt, workdir, quality, log=None):
     for option in ("-/filter_complex", "-filter_complex_script"):
         if log:
             log(f"ffmpeg optie: {option}", "debug")
-        r = subprocess.run(build(option), cwd=workdir, capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", creationflags=NOWIN)
-        if r.returncode == 0:
+        if cancel and cancel():
+            raise DownloadCancelled()
+        proc = subprocess.Popen(build(option), cwd=workdir, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                text=True, encoding="utf-8", errors="replace", creationflags=NOWIN)
+        if set_proc:
+            set_proc(proc)
+        _out, err = proc.communicate()
+        if set_proc:
+            set_proc(None)
+        if cancel and cancel():
+            raise DownloadCancelled()
+        if proc.returncode == 0:
             return
-        err = r.stderr or ""
+        err = err or ""
         if log:
             log(err[-500:], "error")
         if "unrecognized option" not in err.lower():
@@ -576,9 +637,31 @@ def http_get(url, timeout=15):
         return r.read()
 
 
+def normalize_update_source(src):
+    """Maakt van een GitHub-link (https://github.com/gebruiker/repo, ook met .git of /releases) 'gebruiker/repo'.
+    Andere bronnen, zoals een https-link naar update.json, blijven zoals ze zijn."""
+    s = (src or "").strip()
+    m = re.match(r"(?i)^(?:https?://)?(?:www\.)?github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?"
+                 r"((?:/(?:releases(?:/latest|/tag/[^/\s]+)?|tree/\S*|issues|pulls))?/?)$", s)
+    return f"{m.group(1)}/{m.group(2)}" if m else s
+
+
+def make_manifest(version, sha, base_url):
+    """Maakt update.json voor een eigen website. Wordt aangeroepen door build_installer.bat."""
+    m = re.search(r"https://[^\s\"']+", base_url or "")
+    if not m:
+        raise SystemExit("Het adres in website_url.txt moet met https:// beginnen.")
+    base = m.group(0).rstrip("/")
+    notes_file = Path(f"RELEASE_NOTES_v{version}.md")
+    notes = notes_file.read_text(encoding="utf-8-sig") if notes_file.exists() else ""
+    data = {"version": version, "url": f"{base}/Downloader-Setup.exe", "sha256": (sha or "").lower(), "notes": notes}
+    Path("update.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"update.json gemaakt voor versie {version} ({base}/Downloader-Setup.exe)")
+
+
 def fetch_update_info(source):
     """Zoekt de nieuwste versie. Geeft {version, url, notes, sha256} terug."""
-    source = source.strip()
+    source = normalize_update_source(source)
     if source.lower().startswith("http"):
         if not is_https(source):
             raise RuntimeError(tr("De update-bron moet een https-link zijn."))
@@ -650,6 +733,125 @@ def pick_thumb(info):
     return (max(sized, key=lambda x: x["width"]) if sized else thumbs[-1])["url"]
 
 
+def parse_clock(text):
+    """"1:30" -> 90.0 ; leeg -> None ; ongeldig -> ValueError."""
+    t = (text or "").strip()
+    if not t:
+        return None
+    parts = t.split(":")
+    if len(parts) > 3 or not all(re.fullmatch(r"\d+(\.\d+)?", x) for x in parts):
+        raise ValueError(t)
+    secs = 0.0
+    for x in parts:
+        secs = secs * 60 + float(x)
+    return secs
+
+
+def ranges_string(nums):
+    """[1,2,3,7] -> "1-3,7" (de notatie die yt-dlp voor playlist_items gebruikt)."""
+    nums, out, i = sorted(set(nums)), [], 0
+    while i < len(nums):
+        j = i
+        while j + 1 < len(nums) and nums[j + 1] == nums[j] + 1:
+            j += 1
+        out.append(str(nums[i]) if i == j else f"{nums[i]}-{nums[j]}")
+        i = j + 1
+    return ",".join(out)
+
+
+VIDEO_BPS = {360: 0.75e6, 480: 1.2e6, 720: 2.5e6, 1080: 4.5e6, 1440: 9e6, 2160: 16e6}
+AUDIO_BPS = 130e3
+
+
+def compact_formats(info):
+    """Houdt van de formaten van yt-dlp alleen over wat nodig is om de grootte te schatten."""
+    dur, out = info.get("duration"), []
+    for f in info.get("formats") or []:
+        v = f.get("vcodec") not in (None, "none")
+        a = f.get("acodec") not in (None, "none")
+        if not (v or a):
+            continue  # o.a. storyboards
+        size, exact = f.get("filesize") or f.get("filesize_approx"), True
+        if not size:
+            tbr = f.get("tbr") or ((f.get("vbr") or 0) + (f.get("abr") or 0)) or 0
+            size, exact = (tbr * 125.0 * dur if (tbr and dur) else None), False
+        out.append({"h": f.get("height") or 0, "v": v, "a": a, "b": float(size) if size else None,
+                    "x": exact, "tbr": f.get("tbr") or 0})
+    return out
+
+
+def heuristic_bytes(dur, fmt, quality):
+    """Grove schatting als er geen formaten bekend zijn (bijvoorbeeld bij afspeellijsten)."""
+    if not dur:
+        return None
+    if fmt == "mp3":
+        return dur * quality * 125.0
+    h = quality or 1080
+    bps = VIDEO_BPS[min((k for k in sorted(VIDEO_BPS) if k >= h), default=2160)]
+    return dur * (bps + AUDIO_BPS) / 8
+
+
+def estimate_video(fmts, dur, fmt, quality):
+    """Geschatte grootte in bytes van het bestand dat je krijgt: (bytes, nauwkeurig) of (None, False)."""
+    if fmt == "mp3":
+        return (dur * quality * 125.0, True) if dur else (None, False)
+    limit = quality or 10 ** 6
+    vids = [f for f in fmts if f["v"] and not f["a"]]
+    vids = [f for f in vids if f["h"] <= limit] or vids
+    auds = [f for f in fmts if f["a"] and not f["v"]]
+    combos = [f for f in fmts if f["v"] and f["a"]]
+    combos = [f for f in combos if f["h"] <= limit] or combos
+
+    def best(lst, key):
+        return max(lst, key=key) if lst else None
+    bv = best(vids, lambda f: (f["h"], f["tbr"], f["b"] or 0))
+    ba = best(auds, lambda f: (f["tbr"], f["b"] or 0))
+    bc = best(combos, lambda f: (f["h"], f["tbr"], f["b"] or 0))
+    parts = [bv, ba] if (bv and ba) else ([bc] if bc else ([bv] if bv else []))
+    if parts and all(p["b"] for p in parts):
+        return sum(p["b"] for p in parts), all(p["x"] for p in parts)
+    return None, False
+
+
+def estimate_total(pv, fmt, quality, selected=None, trim=None):
+    """Schat de totale grootte voor een voorbeeld: (bytes, nauwkeurig, onvolledig) of None."""
+    if not pv or pv.get("live") or pv.get("error"):
+        return None
+    if pv.get("kind") == "video":
+        dur = pv.get("dur")
+        b, exact = estimate_video(pv.get("fm") or [], dur, fmt, quality)
+        if b is None:
+            b, exact = heuristic_bytes(dur, fmt, quality), False
+        if b is not None and trim and dur:
+            start, end = trim
+            eff = max(0.0, (min(end, dur) if end else dur) - (start or 0))
+            b, exact = b * eff / dur, False
+        return None if b is None else (b, exact, False)
+    if pv.get("kind") == "playlist":
+        total, missing = 0.0, 0
+        for e in pv.get("entries") or []:
+            if selected is not None and e["i"] not in selected:
+                continue
+            b = heuristic_bytes(e.get("dur"), fmt, quality)
+            if b is None:
+                missing += 1
+            else:
+                total += b
+        beyond = selected is None and (pv.get("total") or 0) > len(pv.get("entries") or [])
+        return (total, False, missing > 0 or beyond) if total else None
+    return None
+
+
+def size_text(est):
+    if not est or est[0] is None:
+        return ""
+    b, exact, partial = est
+    s_ = fmt_size(b)
+    if partial:
+        return tr("ca. {size} of meer", size=s_)
+    return s_ if exact else tr("ca. {size}", size=s_)
+
+
 def build_preview(info, url):
     """Maakt van de gegevens van yt-dlp een compact voorbeeld voor de voorbeeldkaart."""
     if not info:
@@ -659,19 +861,24 @@ def build_preview(info, url):
     who = info.get("uploader") or info.get("channel") or info.get("creator") or ""
     entries = info.get("entries")
     if entries is not None:
-        items = [e for e in itertools.islice(entries, 100) if e]
+        listed = list(itertools.islice(entries, 100))
+        items = [e for e in listed if e]
+        pl_entries = [{"i": i, "title": (e.get("title") or e.get("id") or "?"), "dur": e.get("duration")}
+                      for i, e in enumerate(listed, 1) if e]
         total = info.get("playlist_count")
         n = total or len(items)
         more = "+" if (not total and len(items) >= 100) else ""
         meta = tr("Afspeellijst  \u00b7  {n}{more} items", n=n, more=more) + (f"  \u00b7  {who}" if who else "")
         return {"kind": "playlist", "platform": name, "color": color, "live": False,
                 "title": info.get("title") or tr("Afspeellijst"), "meta": meta,
+                "entries": pl_entries, "total": total or len(pl_entries),
                 "thumb": pick_thumb(info) or (pick_thumb(items[0]) if items else None)}
     live = bool(info.get("is_live") or info.get("live_status") == "is_live")
     parts = [x for x in (who, fmt_clock(info["duration"]) if info.get("duration") else "") if x]
     meta = tr("LIVE  \u00b7  livestreams worden niet ondersteund") if live else "  \u00b7  ".join(parts)
     return {"kind": "live" if live else "video", "platform": name, "color": color, "live": live,
             "title": info.get("title") or info.get("fulltitle") or url, "meta": meta,
+            "dur": info.get("duration"), "fm": compact_formats(info),
             "thumb": pick_thumb(info)}
 
 
@@ -717,6 +924,7 @@ class YtLogger:
         self.app.log(msg, "warn")
 
     def error(self, msg):
+        self.app._yt_errors += 1
         self.app.log(msg, "error")
 
 
@@ -805,6 +1013,10 @@ def apply_style(root, scale):
     st.configure("Ghost.TButton", background=CARD2, foreground=FG, borderwidth=0, padding=8,
                  focuscolor=CARD2)
     st.map("Ghost.TButton", background=[("active", BORDER)])
+    st.configure("Cancel.TButton", background="#3a2230", foreground="#ff9a9a", borderwidth=0,
+                 font=("Segoe UI Semibold", 12), padding=13, focuscolor="#3a2230")
+    st.map("Cancel.TButton", background=[("disabled", "#2a2530"), ("active", "#4d2b3d")],
+           foreground=[("disabled", MUTED)])
     st.configure("Card.TCheckbutton", background=CARD, foreground=FG, focuscolor=CARD)
     st.map("Card.TCheckbutton", background=[("active", CARD)],
            indicatorcolor=[("selected", ACCENT), ("!selected", CARD2)])
@@ -875,6 +1087,9 @@ class App:
         self.eta_cap = tk.StringVar(value="ETA")
         self._t0 = time.time()
         self.running = False
+        self.cancel_event = threading.Event()
+        self.cur_proc = None
+        self._cancel_delete = None
         self.updsrc = tk.StringVar(value=self.cfg.get("update_source", ""))
         self.autoupd = tk.BooleanVar(value=bool(self.cfg.get("auto_update", True)))
         self.upd_status = tk.StringVar(value="")
@@ -887,6 +1102,22 @@ class App:
         self._prev_data = None
         self._thumb_ref = None
         self.thumb_size = (self.S(176), self.S(99))
+        self._est = None
+        self.sel_items = None
+        self.queue = []
+        self._qlock = threading.Lock()
+        self._job_ids = itertools.count(1)
+        self.worker_alive = False
+        self._ticking = False
+        self._batch = {"done": 0, "fail": 0, "cancel": 0}
+        self.queue_note = tk.StringVar(value="")
+        self.trim_from = tk.StringVar()
+        self.trim_to = tk.StringVar()
+        self.tagsvar = tk.BooleanVar(value=bool(self.cfg.get("tags", True)))
+        self.soundvar = tk.BooleanVar(value=bool(self.cfg.get("sound", True)))
+        self.cookievar = tk.StringVar(value=tr(dict(COOKIE_BROWSERS).get(self.cfg.get("cookies_browser", ""), "Geen")))
+        self._yt_errors = 0
+        self._got_file = False
         self.url.trace_add("write", lambda *a: self.platform.set(site_label(self.url.get())))
         self.startvar = tk.StringVar(value=tr({v: l for l, v in STARTS}.get(self.cfg["start_mode"], STARTS[0][0])))
         self.langvar = tk.StringVar(value=dict(LANGS).get(LANG, "Nederlands"))
@@ -902,6 +1133,7 @@ class App:
         self.pages = {}
         self.build_download_page()
         self.build_history_page()
+        self.build_queue_page()
         self.build_settings_page()
         self.build_dev_page()
         self.rebuild_nav()
@@ -914,7 +1146,7 @@ class App:
         root.bind("<Return>", lambda e: self.current == "download" and self.start())
         self.apply_start_mode()
         self.log(f"Downloader {APP_VERSION} gestart ({'exe' if FROZEN else 'script'}).")
-        if FROZEN and self.cfg.get("auto_update", True) and self.cfg.get("update_source"):
+        if FROZEN and self.cfg.get("auto_update", True):
             root.after(4000, lambda: self.check_updates(manual=False))
 
     def S(self, n):
@@ -946,7 +1178,8 @@ class App:
         for w in self.nav_box.winfo_children():
             w.destroy()
         self.nav = {}
-        items = [("download", tr("Downloaden"), "\u2b07"), ("history", tr("Geschiedenis"), "\u2630"),
+        items = [("download", tr("Downloaden"), "\u2b07"), ("queue", tr("Wachtrij"), "\u2261"),
+                 ("history", tr("Geschiedenis"), "\u2630"),
                  ("settings", tr("Instellingen"), "\u2699")]
         if self.devvar.get():
             items.append(("dev", tr("Dev mode"), "\u2692"))
@@ -956,6 +1189,7 @@ class App:
             self.nav[key] = it
         if self.current in self.nav:
             self.nav[self.current].set_active(True)
+        self.refresh_queue_ui()
 
     def show(self, name):
         if name == "dev" and not self.devvar.get():
@@ -1038,6 +1272,12 @@ class App:
         self.prev_meta = tk.Label(pinfo, text="", bg=CARD, fg=MUTED, font=("Segoe UI", 10),
                                   anchor="w", justify="left", wraplength=S(480))
         self.prev_meta.pack(anchor="w", fill="x")
+        self.prev_size = tk.Label(pinfo, text="", bg=CARD, fg=ACCENT_H, font=("Segoe UI Semibold", 10),
+                                  anchor="w", justify="left")
+        self.prev_size.pack(anchor="w", fill="x", pady=(6, 0))
+        self.prev_sel = tk.Label(pinfo, text="", bg=CARD, fg=MUTED, font=("Segoe UI", 9), anchor="w")
+        self.prev_sel.pack(anchor="w", fill="x")
+        self.items_btn = ttk.Button(pinfo, text=tr("Kies items..."), style="Ghost.TButton", command=self.choose_items)
         pinfo.bind("<Configure>", lambda e: (self.prev_title.config(wraplength=max(e.width - 10, 120)),
                                              self.prev_meta.config(wraplength=max(e.width - 10, 120))))
 
@@ -1054,12 +1294,23 @@ class App:
         self.qcombo = ttk.Combobox(right, textvariable=self.qvar, state="readonly", width=24)
         self.qcombo.pack(anchor="w", pady=(8, 0), ipady=4)
         self.on_format()
+        self.qcombo.bind("<<ComboboxSelected>>", lambda e: self.refresh_estimate())
 
         c3 = self.card(col)
         ttk.Checkbutton(c3, text=tr("Hele afspeellijst downloaden"), variable=self.playlist,
                         style="Card.TCheckbutton", command=self.schedule_preview).pack(anchor="w")
         ttk.Checkbutton(c3, text=tr("Afspeellijst samenvoegen tot 1 bestand"), variable=self.merge,
                         style="Card.TCheckbutton").pack(anchor="w", pady=(6, 14))
+        ttk.Label(c3, text=tr("ALLEEN EEN DEEL (OPTIONEEL)"), style="Cap.TLabel").pack(anchor="w")
+        trow = ttk.Frame(c3, style="Card.TFrame")
+        trow.pack(anchor="w", pady=(6, 14))
+        ttk.Label(trow, text=tr("Van"), style="Card.TLabel").pack(side="left")
+        ttk.Entry(trow, textvariable=self.trim_from, width=9).pack(side="left", padx=(6, 14), ipady=2)
+        ttk.Label(trow, text=tr("Tot"), style="Card.TLabel").pack(side="left")
+        ttk.Entry(trow, textvariable=self.trim_to, width=9).pack(side="left", padx=(6, 14), ipady=2)
+        ttk.Label(trow, text=tr("bijv. 1:30"), style="CardSub.TLabel").pack(side="left")
+        self.trim_from.trace_add("write", lambda *a: self.refresh_estimate())
+        self.trim_to.trace_add("write", lambda *a: self.refresh_estimate())
         ttk.Label(c3, text=tr("OPSLAAN IN"), style="Cap.TLabel").pack(anchor="w")
         fr = ttk.Frame(c3, style="Card.TFrame")
         fr.pack(fill="x", pady=(8, 0))
@@ -1068,8 +1319,11 @@ class App:
         ttk.Button(fr, text=tr("Kies map"), style="Ghost.TButton", command=self.choose_folder).pack(
             side="left", padx=(8, 0))
 
-        self.btn = ttk.Button(col, text=tr("Downloaden"), style="Accent.TButton", command=self.start)
-        self.btn.pack(fill="x", pady=(4, 14))
+        brow = ttk.Frame(col)
+        brow.pack(fill="x", pady=(4, 14))
+        self.btn = ttk.Button(brow, text=tr("Downloaden"), style="Accent.TButton", command=self.start)
+        self.btn.pack(side="left", fill="x", expand=True)
+        self.cancel_btn = ttk.Button(brow, text=tr("Annuleren"), style="Cancel.TButton", command=self.cancel_download)
 
         c4 = self.card(col, pady=(0, 0))
         self.bar = ttk.Progressbar(c4, style="Accent.Horizontal.TProgressbar",
@@ -1091,6 +1345,7 @@ class App:
             ttk.Label(t, textvariable=var, style="TileVal.TLabel").pack(anchor="w", pady=(4, 0))
         self.status_lbl = ttk.Label(c4, textvariable=self.status, style="CardSub.TLabel", wraplength=S(700))
         self.status_lbl.pack(anchor="w", pady=(10, 0))
+        ttk.Label(c4, textvariable=self.queue_note, style="CardSub.TLabel", foreground=ACCENT_H).pack(anchor="w")
         c4.bind("<Configure>", lambda e: self.status_lbl.config(wraplength=max(e.width - S(40), 200)))
         self.entry.focus()
         self.url.trace_add("write", self.schedule_preview)
@@ -1104,7 +1359,8 @@ class App:
         bar = ttk.Frame(body)
         bar.pack(side="bottom", fill="x", pady=(12, 0))
         ttk.Button(bar, text=tr("Opnieuw gebruiken"), style="Ghost.TButton", command=self.reuse_history).pack(side="left")
-        ttk.Button(bar, text=tr("Open map"), style="Ghost.TButton", command=self.open_history_dir).pack(side="left", padx=8)
+        ttk.Button(bar, text=tr("Opnieuw proberen"), style="Ghost.TButton", command=self.retry_history).pack(side="left", padx=8)
+        ttk.Button(bar, text=tr("Open map"), style="Ghost.TButton", command=self.open_history_dir).pack(side="left")
         ttk.Button(bar, text=tr("Geschiedenis wissen"), style="Ghost.TButton", command=self.clear_history).pack(side="right")
 
         wrap = ttk.Frame(body, style="Card.TFrame")
@@ -1128,7 +1384,8 @@ class App:
             h = hist[i]
             self.tree.insert("", "end", iid=str(i), values=(
                 h.get("t", ""), h.get("title") or h.get("url", ""), h.get("fmt", ""),
-                tr("Klaar") if h.get("ok") else tr("Mislukt")))
+                tr("Geannuleerd") if h.get("cancelled") else (
+                    (tr("Deels gelukt") if h.get("partial") else tr("Klaar")) if h.get("ok") else tr("Mislukt"))))
 
     def _selected_entry(self):
         sel = self.tree.selection()
@@ -1145,6 +1402,22 @@ class App:
             self.url.set(h.get("url", ""))
             self.show("download")
 
+    def retry_history(self):
+        """Zet een eerdere download opnieuw in de wachtrij. Bij een afspeellijst worden klare items overgeslagen."""
+        h = self._selected_entry()
+        if not h:
+            return
+        jd = h.get("job")
+        if not jd:
+            self.reuse_history()
+            return
+        job = dict(jd)
+        job.update({"id": next(self._job_ids), "folder": h.get("dir") or self.folder.get(), "simulate": False,
+                    "verbose": False, "title": h.get("title") or jd.get("url", ""), "size": "", "status": "wait",
+                    "partial": False, "retry": bool(h.get("resume"))})
+        self.enqueue(job)
+        self.show("queue")
+
     def open_history_dir(self):
         h = self._selected_entry()
         open_path(h.get("dir") if h and h.get("dir") else self.folder.get())
@@ -1156,10 +1429,13 @@ class App:
             save_cfg(self.cfg)
             self.refresh_history()
 
-    def add_history(self, url, title, fmt, quality_label, ok, folder):
+    def add_history(self, url, title, fmt, quality_label, ok, folder, cancelled=False, resume=False, job=None):
         self.cfg["history"].append({
             "t": time.strftime("%d-%m-%Y %H:%M"), "url": url, "title": title or "",
-            "fmt": f"{fmt.upper()} - {quality_label.split(' (')[0]}", "ok": bool(ok), "dir": str(folder)})
+            "fmt": f"{fmt.upper()} - {quality_label.split(' (')[0]}", "ok": bool(ok), "cancelled": bool(cancelled), "dir": str(folder),
+            "partial": bool(job and job.get("partial")), "resume": bool(resume),
+            "job": {k: job[k] for k in ("url", "fmt", "quality", "qlabel", "merge", "playlist", "items", "trim",
+                                        "tags", "cookies") if job and k in job} if job else None})
         self.cfg["history"] = self.cfg["history"][-200:]
         save_cfg(self.cfg)
         self.root.after(0, lambda: self.current == "history" and self.refresh_history())
@@ -1168,7 +1444,29 @@ class App:
     def build_settings_page(self):
         S = self.S
         p = self.page("settings", tr("Instellingen"), tr("Pas de app aan"))
-        col = self.centered(p, 1100)
+        outer = ttk.Frame(p)
+        outer.pack(fill="both", expand=True)
+        canvas = tk.Canvas(outer, bg=BG, highlightthickness=0, borderwidth=0)
+        vsb = ttk.Scrollbar(outer, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=vsb.set)
+        canvas.pack(side="left", fill="both", expand=True)
+        inner = ttk.Frame(canvas)
+        win = canvas.create_window((0, 0), window=inner, anchor="nw")
+        inner.head = p.head
+        self._settings_canvas = canvas
+        col = self.centered(inner, 1100)
+
+        def update_scroll(e=None):
+            canvas.itemconfigure(win, width=canvas.winfo_width())
+            canvas.configure(scrollregion=canvas.bbox("all"))
+            need = inner.winfo_reqheight() > canvas.winfo_height()
+            if need and not vsb.winfo_ismapped():
+                vsb.pack(side="right", fill="y", before=canvas)
+            elif not need and vsb.winfo_ismapped():
+                vsb.pack_forget()
+        inner.bind("<Configure>", update_scroll, add="+")
+        canvas.bind("<Configure>", update_scroll)
+        self.root.bind_all("<MouseWheel>", self._on_wheel)
         col.columnconfigure(0, weight=1, uniform="s")
         col.columnconfigure(1, weight=1, uniform="s")
         left = ttk.Frame(col)
@@ -1191,19 +1489,17 @@ class App:
         cb.pack(anchor="w", pady=(8, 0), ipady=4)
         cb.bind("<<ComboboxSelected>>", lambda e: self.save_settings())
         ttk.Label(c, text=tr("Tip: F11 = volledig scherm, Esc = terug."), style="CardSub.TLabel").pack(anchor="w", pady=(10, 0))
-
-        c = self.card(left)
-        ttk.Label(c, text=tr("TAAL"), style="Cap.TLabel").pack(anchor="w")
+        ttk.Label(c, text=tr("TAAL"), style="Cap.TLabel").pack(anchor="w", pady=(16, 0))
         lcb = ttk.Combobox(c, textvariable=self.langvar, state="readonly", values=[n for _c, n in LANGS], width=28)
         lcb.pack(anchor="w", pady=(8, 0), ipady=4)
         lcb.bind("<<ComboboxSelected>>", lambda e: self.on_language_change())
 
         c = self.card(left)
-        ttk.Label(c, text=tr("ONTWIKKELAAR"), style="Cap.TLabel").pack(anchor="w")
-        ttk.Checkbutton(c, text=tr("Dev mode (extra tab met live log en tools)"),
-                        variable=self.devvar, style="Card.TCheckbutton",
-                        command=self.on_dev_toggle).pack(anchor="w", pady=(8, 0))
-        ttk.Label(c, text=tr("Snelkoppeling: Ctrl+Shift+D"), style="CardSub.TLabel").pack(anchor="w", pady=(6, 0))
+        ttk.Label(c, text=tr("OPTIES"), style="Cap.TLabel").pack(anchor="w")
+        ttk.Checkbutton(c, text=tr("Titel, artiest en hoesje in de MP3 zetten"), variable=self.tagsvar,
+                        style="Card.TCheckbutton", command=self.save_settings).pack(anchor="w", pady=(8, 0))
+        ttk.Checkbutton(c, text=tr("Geluid afspelen als alles klaar is"), variable=self.soundvar,
+                        style="Card.TCheckbutton", command=self.save_settings).pack(anchor="w", pady=(6, 0))
 
         c = self.card(right)
         ttk.Label(c, text=tr("UPDATES"), style="Cap.TLabel").pack(anchor="w")
@@ -1214,15 +1510,97 @@ class App:
                    command=self.check_updates).pack(side="right")
         ttk.Checkbutton(c, text=tr("Automatisch controleren bij het opstarten"), variable=self.autoupd,
                         style="Card.TCheckbutton", command=self.save_settings).pack(anchor="w", pady=(14, 0))
-        ttk.Label(c, text=tr("UPDATE-BRON"), style="Cap.TLabel").pack(anchor="w", pady=(14, 0))
-        e = ttk.Entry(c, textvariable=self.updsrc)
-        e.pack(fill="x", ipady=4, pady=(6, 0))
+        # De update-bron staat vast op GitHub; alleen in dev mode kun je hem aanpassen.
+        self.src_slot = ttk.Frame(c, style="Card.TFrame")
+        self.src_slot.pack(fill="x")
+        self.src_static = ttk.Label(self.src_slot, text="", style="CardSub.TLabel", wraplength=S(380))
+        self.src_edit = ttk.Frame(self.src_slot, style="Card.TFrame")
+        ttk.Label(self.src_edit, text=tr("UPDATE-BRON"), style="Cap.TLabel").pack(anchor="w", pady=(14, 0))
+        erow = ttk.Frame(self.src_edit, style="Card.TFrame")
+        erow.pack(fill="x", pady=(6, 0))
+        e = ttk.Entry(erow, textvariable=self.updsrc)
+        e.pack(side="left", fill="x", expand=True, ipady=4)
+        ttk.Button(erow, text=tr("Standaard"), style="Ghost.TButton",
+                   command=self.reset_update_source).pack(side="left", padx=(8, 0))
         e.bind("<FocusOut>", lambda ev: self.save_settings())
         e.bind("<Return>", lambda ev: self.save_settings())
-        ttk.Label(c, text=tr("GitHub 'gebruiker/repo' of een https-link naar update.json"),
+        ttk.Label(self.src_edit, text=tr("GitHub-link of 'gebruiker/repo', of een https-link naar update.json"),
                   style="CardSub.TLabel", wraplength=S(380)).pack(anchor="w", pady=(6, 0))
+        self.refresh_update_source_ui()
         ttk.Label(c, textvariable=self.upd_status, style="CardSub.TLabel", wraplength=S(380),
                   foreground=ACCENT_H).pack(anchor="w", pady=(8, 0))
+
+        c = self.card(right)
+        ttk.Label(c, text=tr("COOKIES VAN BROWSER"), style="Cap.TLabel").pack(anchor="w")
+        ccb = ttk.Combobox(c, textvariable=self.cookievar, state="readonly",
+                           values=[tr(l) for _v, l in COOKIE_BROWSERS], width=28)
+        ccb.pack(anchor="w", pady=(8, 0), ipady=4)
+        ccb.bind("<<ComboboxSelected>>", lambda e: (self.save_settings(), self.schedule_preview()))
+        ttk.Label(c, text=tr("Handig voor video's met leeftijdsbeperking of als YouTube vraagt of je geen robot bent. "
+                             "Firefox werkt het betrouwbaarst. De cookies blijven op je pc."),
+                  style="CardSub.TLabel", wraplength=S(380)).pack(anchor="w", pady=(10, 0))
+
+        c = self.card(right)
+        ttk.Label(c, text=tr("OVER & HULP"), style="Cap.TLabel").pack(anchor="w")
+        row2 = ttk.Frame(c, style="Card.TFrame")
+        row2.pack(fill="x", pady=(8, 0))
+        ttk.Button(row2, text=tr("Probleem melden"), style="Ghost.TButton", command=self.report_problem).pack(side="left")
+        ttk.Button(row2, text=tr("Over & licenties"), style="Ghost.TButton", command=self.show_about).pack(side="left", padx=8)
+        ttk.Label(c, text=tr("ONTWIKKELAAR"), style="Cap.TLabel").pack(anchor="w", pady=(16, 0))
+        ttk.Checkbutton(c, text=tr("Dev mode (extra tab met live log en tools)"),
+                        variable=self.devvar, style="Card.TCheckbutton",
+                        command=self.on_dev_toggle).pack(anchor="w", pady=(8, 0))
+        ttk.Label(c, text=tr("Snelkoppeling: Ctrl+Shift+D"), style="CardSub.TLabel").pack(anchor="w", pady=(6, 0))
+
+    def _on_wheel(self, e):
+        c = getattr(self, "_settings_canvas", None)
+        if c is None or self.current != "settings" or c.yview() == (0.0, 1.0):
+            return
+        c.yview_scroll(-1 if e.delta > 0 else 1, "units")
+
+    def report_problem(self):
+        """Kopieert een rapport (logboek zonder je gebruikersnaam) en opent de plek om het te melden."""
+        import getpass
+        import importlib.metadata as md
+        lines = [f"Downloader {APP_VERSION} ({'exe' if FROZEN else 'script'})",
+                 f"Python {platform.python_version()}, {platform.platform()}"]
+        try:
+            lines.append("yt-dlp " + md.version("yt-dlp"))
+        except Exception:
+            pass
+        lines += ["", "--- log ---"] + [l for l, _ in self.logs[-150:]]
+        text = "\n".join(lines)
+        for secret in (str(Path.home()), str(Path.home()).replace("\\", "/")):
+            text = text.replace(secret, "~")
+        user = getpass.getuser()
+        if len(user) >= 3:  # korte namen niet overal vervangen
+            text = re.sub(r"(?<![A-Za-z0-9])" + re.escape(user) + r"(?![A-Za-z0-9])", "<gebruiker>", text)
+        self.root.clipboard_clear()
+        self.root.clipboard_append(text)
+        messagebox.showinfo(tr("Probleem melden"), tr(
+            "Het rapport is gekopieerd naar je klembord. Het bevat je logboek (zonder je gebruikersnaam). "
+            "Controleer het en plak het in het bericht dat nu opent."), parent=self.root)
+        webbrowser.open(REPORT_URL)
+
+    def show_about(self):
+        win = tk.Toplevel(self.root)
+        win.title(tr("Over Downloader"))
+        win.configure(bg=BG)
+        win.transient(self.root)
+        win.resizable(False, False)
+        box = ttk.Frame(win, padding=self.S(22))
+        box.pack(fill="both", expand=True)
+        ttk.Label(box, text=f"Downloader {APP_VERSION}", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(box, text=tr("Gebruik Downloader alleen voor video's en muziek waarvoor je toestemming hebt "
+                               "of die je zelf hebt gemaakt."), style="Sub.TLabel", wraplength=self.S(460)).pack(anchor="w", pady=(10, 14))
+        ttk.Label(box, text=tr("Gebruikte onderdelen:"), style="Sub.TLabel").pack(anchor="w")
+        for name, lic, link in (("yt-dlp", "Unlicense", "github.com/yt-dlp/yt-dlp"),
+                                ("ffmpeg", "LGPL / GPL", "ffmpeg.org/legal.html"),
+                                ("spotDL", "MIT", "github.com/spotDL/spotify-downloader"),
+                                ("Deno", "MIT", "deno.com"), ("Pillow", "HPND", "python-pillow.org"),
+                                ("Python / Tk", "PSF", "python.org")):
+            ttk.Label(box, text=f"\u2022 {name}  \u2013  {lic}  \u2013  {link}", style="Sub.TLabel").pack(anchor="w", pady=(3, 0))
+        ttk.Button(box, text=tr("Sluiten"), style="Ghost.TButton", command=win.destroy).pack(anchor="e", pady=(16, 0))
 
     def on_language_change(self):
         code = {n: c for c, n in LANGS}.get(self.langvar.get())
@@ -1250,12 +1628,16 @@ class App:
         self.cfg["start_mode"] = {tr(l): v for l, v in STARTS}.get(self.startvar.get(), "max")
         self.cfg["dev"] = bool(self.devvar.get())
         self.cfg["verbose"] = bool(self.verbose.get())
-        self.cfg["update_source"] = self.updsrc.get().strip()
+        self.cfg["update_source"] = normalize_update_source(self.updsrc.get())
         self.cfg["auto_update"] = bool(self.autoupd.get())
+        self.cfg["tags"] = bool(self.tagsvar.get())
+        self.cfg["sound"] = bool(self.soundvar.get())
+        self.cfg["cookies_browser"] = {tr(l): v for v, l in COOKIE_BROWSERS}.get(self.cookievar.get(), "")
         save_cfg(self.cfg)
 
     def on_dev_toggle(self):
         self.save_settings()
+        self.refresh_update_source_ui()
         self.rebuild_nav()
         if not self.devvar.get() and self.current == "dev":
             self.show("download")
@@ -1395,8 +1777,34 @@ class App:
         self.log(f"Geschiedenis: {len(self.cfg['history'])} items")
 
     # ------------------------------------------------------------------ updates
+    def effective_source(self):
+        """De bron die echt gebruikt wordt: altijd de vaste GitHub-repo, behalve in dev mode."""
+        if self.devvar.get():
+            src = normalize_update_source(self.updsrc.get())
+            if src:
+                return src
+        return DEFAULT_UPDATE_SOURCE
+
+    def refresh_update_source_ui(self):
+        if self.devvar.get():
+            self.src_static.pack_forget()
+            self.src_edit.pack(fill="x")
+        else:
+            self.src_edit.pack_forget()
+            self.src_static.config(text=tr("Updates komen van GitHub: {src}", src=DEFAULT_UPDATE_SOURCE))
+            self.src_static.pack(anchor="w", pady=(14, 0))
+
+    def reset_update_source(self):
+        self.updsrc.set(DEFAULT_UPDATE_SOURCE)
+        self.save_settings()
+        self.upd_status.set("")
+
     def check_updates(self, manual=True):
-        src = self.updsrc.get().strip()
+        if self.devvar.get():
+            typed = normalize_update_source(self.updsrc.get())
+            if typed != self.updsrc.get().strip():
+                self.updsrc.set(typed)
+        src = self.effective_source()
         if not src:
             if manual:
                 self.upd_status.set(tr("Geen update-bron ingesteld. Vul hierboven 'gebruiker/repo' van GitHub in."))
@@ -1566,7 +1974,9 @@ class App:
         if not looks_like_url(self.url.get().strip()):
             self._prev_token += 1
             self._prev_data, self._prev_url = None, ""
+            self.sel_items = None
             self.prev_card.pack_forget()
+            self.refresh_estimate()
             return
         self._prev_after = self.root.after(700, self.load_preview)
 
@@ -1596,6 +2006,8 @@ class App:
                     deno = find_deno()
                     if deno:
                         opts["js_runtimes"] = {"deno": {"path": deno}}
+                    if self.cfg.get("cookies_browser"):
+                        opts["cookiesfrombrowser"] = (self.cfg["cookies_browser"],)
                     with self.ytdlp.YoutubeDL(opts) as ydl:
                         info = ydl.extract_info(url, download=False)
                     data = build_preview(info, url)
@@ -1614,6 +2026,7 @@ class App:
             def done():
                 if token != self._prev_token:
                     return  # er is ondertussen een andere link geplakt
+                self.sel_items = None
                 self._prev_url, self._prev_data = url, data
                 self.render_preview(data, img)
             self.root.after(0, done)
@@ -1646,11 +2059,108 @@ class App:
             self.prev_img.config(image="", text=tr("Geen\nminiatuur"))
         if not self.prev_card.winfo_ismapped():
             self.prev_card.pack(fill="x", pady=(0, 12), after=self.link_card)
+        is_list = data.get("kind") == "playlist" and len(data.get("entries") or []) > 1
+        if is_list and not self.items_btn.winfo_ismapped():
+            self.items_btn.pack(anchor="w", pady=(8, 0))
+        elif not is_list:
+            self.items_btn.pack_forget()
+        self.refresh_estimate()
 
     def on_format(self):
         opts = MP3_Q if self.fmt.get() == "mp3" else MP4_Q
         self.qcombo["values"] = [tr(o[0]) for o in opts]
         self.qcombo.current(1 if self.fmt.get() == "mp3" else 0)
+        self.refresh_estimate()
+
+    def trim_range(self):
+        """(van, tot) in seconden, of None als er niets (geldigs) is ingevuld."""
+        try:
+            a, b = parse_clock(self.trim_from.get()), parse_clock(self.trim_to.get())
+        except ValueError:
+            return None
+        if a is None and b is None:
+            return None
+        if a is not None and b is not None and b <= a:
+            return None
+        return (a or 0.0, b)
+
+    def choose_items(self):
+        pv = self._prev_data
+        if not pv or pv.get("kind") != "playlist" or not pv.get("entries"):
+            return
+        S = self.S
+        entries = pv["entries"]
+        win = tk.Toplevel(self.root)
+        win.title(tr("Kies items"))
+        win.configure(bg=BG)
+        win.transient(self.root)
+        win.geometry(f"{S(640)}x{S(520)}")
+        box = ttk.Frame(win, padding=S(16))
+        box.pack(fill="both", expand=True)
+        bar = ttk.Frame(box)
+        bar.pack(side="bottom", fill="x", pady=(12, 0))
+        wrap = ttk.Frame(box, style="Card.TFrame")
+        wrap.pack(fill="both", expand=True)
+        lb = tk.Listbox(wrap, selectmode="multiple", bg=CARD2, fg=FG, selectbackground=ACCENT, selectforeground="white",
+                        relief="flat", highlightthickness=0, activestyle="none", font=("Segoe UI", 10))
+        sb = ttk.Scrollbar(wrap, orient="vertical", command=lb.yview)
+        lb.configure(yscrollcommand=sb.set)
+        lb.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        for e in entries:
+            lb.insert("end", f'{e["i"]}.  {e["title"]}' + (f'   ({fmt_clock(e["dur"])})' if e.get("dur") else ""))
+        current = self.sel_items
+        for idx, e in enumerate(entries):
+            if current is None or e["i"] in current:
+                lb.selection_set(idx)
+
+        def set_all(on):
+            if on:
+                lb.selection_set(0, "end")
+            else:
+                lb.selection_clear(0, "end")
+
+        def ok():
+            chosen = {entries[i]["i"] for i in lb.curselection()}
+            if not chosen:
+                messagebox.showwarning(tr("Kies items"), tr("Kies minstens één item."), parent=win)
+                return
+            self.sel_items = None if len(chosen) == len(entries) else chosen
+            win.destroy()
+            self.refresh_estimate()
+        ttk.Button(bar, text=tr("Alles"), style="Ghost.TButton", command=lambda: set_all(True)).pack(side="left")
+        ttk.Button(bar, text=tr("Niets"), style="Ghost.TButton", command=lambda: set_all(False)).pack(side="left", padx=8)
+        ttk.Button(bar, text="OK", style="Accent.TButton", command=ok).pack(side="right")
+        ttk.Button(bar, text=tr("Annuleren"), style="Ghost.TButton", command=win.destroy).pack(side="right", padx=8)
+        try:
+            win.grab_set()
+        except tk.TclError:
+            pass
+
+    def current_quality(self):
+        fmt = self.fmt.get()
+        opts = MP3_Q if fmt == "mp3" else MP4_Q
+        return fmt, opts[max(self.qcombo.current(), 0)][1]
+
+    def download_label(self):
+        txt = size_text(self._est)
+        return tr("Downloaden") + (f"  \u00b7  {txt}" if txt else "")
+
+    def refresh_estimate(self):
+        """Berekent de geschatte grootte opnieuw (zonder internet) en zet hem in de kaart en op de knop."""
+        if not hasattr(self, "prev_size") or not hasattr(self, "btn"):
+            return
+        pv = self._prev_data if (self._prev_data and self._prev_url == self.url.get().strip()) else None
+        fmt, quality = self.current_quality()
+        self._est = estimate_total(pv, fmt, quality, self.sel_items, self.trim_range())
+        txt = size_text(self._est)
+        self.prev_size.config(text=tr("Geschatte grootte: {size}", size=txt) if txt else "")
+        if pv and pv.get("kind") == "playlist" and self.sel_items is not None:
+            self.prev_sel.config(text=tr("Geselecteerd: {n} van {total}", n=len(self.sel_items),
+                                         total=len(pv.get("entries") or [])))
+        else:
+            self.prev_sel.config(text="")
+        self.btn.config(text=self.download_label())
 
     def choose_folder(self):
         p = filedialog.askdirectory(initialdir=self.folder.get(), parent=self.root)
@@ -1676,20 +2186,58 @@ class App:
                     self.stat_vars[k].set(v)
         self.root.after(0, u)
 
+    def _ensure_tick(self):
+        if not self._ticking:
+            self._ticking = True
+            self.tick()
+
     def tick(self):
         if self.running:
             self.stat_vars["elapsed"].set(fmt_dur(time.time() - self._t0))
             self.root.after(500, self.tick)
+        else:
+            self._ticking = False
+
+    def cancel_download(self):
+        if not self.running or self.cancel_event.is_set():
+            return
+        self.cancel_event.set()
+        self.cancel_btn.state(["disabled"])
+        self.set_status(tr("Bezig met annuleren..."))
+        self.log("Annuleren aangevraagd door gebruiker", "warn")
+        p = self.cur_proc
+        if p is not None:
+            threading.Thread(target=kill_tree, args=(p,), daemon=True).start()
+
+    def _set_proc(self, p):
+        self.cur_proc = p
+        if p is not None and self.cancel_event.is_set():
+            threading.Thread(target=kill_tree, args=(p,), daemon=True).start()
+
+    def pp_hook(self, d):
+        """Wordt aangeroepen voor elke nabewerking (converteren/samenvoegen) van yt-dlp."""
+        if self.cancel_event.is_set():
+            info = d.get("info_dict") or {}
+            self._cancel_delete = info.get("filepath") or info.get("_filename")
+            raise DownloadCancelled()
 
     def set_busy(self, busy):
         def u():
             if not busy:
                 self.running = False
-            self.btn.state(["disabled"] if busy else ["!disabled"])
-            self.btn.config(text=tr("Bezig...") if busy else tr("Downloaden"))
+            if busy:
+                self.cancel_btn.state(["!disabled"])
+                if not self.cancel_btn.winfo_ismapped():
+                    self.cancel_btn.pack(side="left", padx=(10, 0))
+            else:
+                self.cancel_btn.pack_forget()
+            self.btn.state(["!disabled"])
+            self.btn.config(text=self.download_label())
         self.root.after(0, u)
 
     def hook(self, d):
+        if self.cancel_event.is_set():
+            raise DownloadCancelled()
         info = d.get("info_dict") or {}
         idx, n = info.get("playlist_index"), info.get("n_entries")
         multi = bool(idx and n and n > 1)
@@ -1709,12 +2257,12 @@ class App:
                 self.set_stats(speed=fmt_speed(d.get("speed")), eta=fmt_dur(eta), eta_cap=cap,
                                size=f"{fmt_size(got)} / {fmt_size(total)}")
         elif d["status"] == "finished":
+            self._got_file = True
             self.set_status(prefix + tr("bezig met converteren..."))
             self.set_stats(speed="\u2014", eta=tr("converteren..."))
 
     def start(self):
-        if self.btn.instate(["disabled"]):
-            return
+        """Zet de link in de wachtrij. Als er niets draait, begint de download meteen."""
         url = self.url.get().strip()
         if not url:
             messagebox.showwarning(tr("Geen link"), tr("Plak eerst een link."), parent=self.root)
@@ -1728,27 +2276,189 @@ class App:
                                    "Probeer het opnieuw als de uitzending klaar is (dan staat hij als video online)."),
                                    parent=self.root)
             return
-        fmt = self.fmt.get()
-        opts = MP3_Q if fmt == "mp3" else MP4_Q
-        label, quality = opts[max(self.qcombo.current(), 0)]
-        if self.merge.get():
-            self.playlist.set(True)
-        if looks_like_playlist(url):
-            self.playlist.set(True)
+        if (self.trim_from.get().strip() or self.trim_to.get().strip()) and self.trim_range() is None:
+            messagebox.showwarning(tr("Ongeldige tijd"), tr("Ongeldige tijd. Gebruik bijvoorbeeld 1:30 of 0:45."),
+                                   parent=self.root)
+            return
+        fmt, quality = self.current_quality()
+        label = (MP3_Q if fmt == "mp3" else MP4_Q)[max(self.qcombo.current(), 0)][0]
+        pv = self._prev_data if (self._prev_data and self._prev_url == url) else None
+        job = {
+            "id": next(self._job_ids), "url": url, "folder": folder, "fmt": fmt, "quality": quality,
+            "qlabel": tr(label), "merge": bool(self.merge.get()),
+            "playlist": bool(self.playlist.get() or self.merge.get() or looks_like_playlist(url)),
+            "simulate": bool(self.simulate.get() and self.devvar.get()),
+            "verbose": bool(self.verbose.get() and self.devvar.get()),
+            "items": ranges_string(self.sel_items) if self.sel_items else "",
+            "trim": self.trim_range(), "tags": bool(self.cfg.get("tags", True)),
+            "cookies": self.cfg.get("cookies_browser", ""),
+            "title": (pv or {}).get("title") or url, "size": size_text(self._est),
+            "status": "wait", "partial": False,
+        }
         self.cfg["folder"] = folder
         self.save_settings()
-        self._verbose = bool(self.verbose.get() and self.devvar.get())
+        self.url.set("")  # klaar voor de volgende link
+        self.enqueue(job)
+        self.entry.focus()
+
+    # --------------------------------------------------------------- wachtrij
+    def enqueue(self, job):
+        with self._qlock:
+            self.queue.append(job)
+            start_worker = not self.worker_alive
+            if start_worker:
+                self.worker_alive = True
+                self._batch = {"done": 0, "fail": 0, "cancel": 0}
+        self.refresh_queue_ui()
+        if start_worker:
+            self.running = True
+            self.set_busy(True)
+            threading.Thread(target=self._worker, daemon=True).start()
+
+    def _worker(self):
+        while True:
+            with self._qlock:
+                job = next((j for j in self.queue if j["status"] == "wait"), None)
+                if job is None:
+                    self.worker_alive = False
+                    break
+            self._run_one(job)
+        self.root.after(0, self._queue_finished)
+
+    def _run_one(self, job):
+        job["status"] = "busy"
         self._t0 = time.time()
-        self.running = True
         self.set_stats(speed="\u2014", eta="\u2014", size="\u2014", elapsed="0s", eta_cap="ETA")
-        self.set_busy(True)
-        self.bar["value"] = 0
-        self.tick()
-        threading.Thread(
-            target=self.download,
-            args=(url, folder, self.playlist.get(), fmt, self.merge.get(), quality, tr(label),
-                  bool(self.simulate.get() and self.devvar.get())),
-            daemon=True).start()
+        self.set_status(tr("Starten..."), 0)
+        self.root.after(0, self.refresh_queue_ui)
+        self.root.after(0, self._ensure_tick)
+        try:
+            self.run_job(job)
+        except Exception:
+            self.log(traceback.format_exc(), "debug")
+        finally:
+            if job["status"] == "busy":
+                job["status"] = "fail"
+            self._batch[job["status"] if job["status"] in self._batch else "fail"] += 1
+            self.root.after(0, self.refresh_queue_ui)
+
+    def _queue_finished(self):
+        if self.worker_alive:  # er is ondertussen een nieuwe taak bijgekomen
+            return
+        self.set_busy(False)
+        b = self._batch
+        if b["done"] + b["fail"] + b["cancel"] > 1:
+            self.set_status(tr("Wachtrij klaar: {ok} gelukt, {fail} mislukt", ok=b["done"], fail=b["fail"]), 100)
+        if b["done"] + b["fail"] > 0:
+            self.notify_done()
+        self.refresh_queue_ui()
+
+    def notify_done(self):
+        """Geluid en knipperende taakbalk als alles klaar is."""
+        if not self.cfg.get("sound", True):
+            return
+        try:
+            if os.name == "nt":
+                import winsound
+                winsound.MessageBeep(winsound.MB_ICONASTERISK)
+            else:
+                self.root.bell()
+        except Exception:
+            pass
+        if os.name == "nt" and self.root.focus_displayof() is None:
+            try:
+                import ctypes
+                from ctypes import wintypes
+
+                class FLASHWINFO(ctypes.Structure):
+                    _fields_ = [("cbSize", wintypes.UINT), ("hwnd", wintypes.HWND), ("dwFlags", wintypes.DWORD),
+                                ("uCount", wintypes.UINT), ("dwTimeout", wintypes.DWORD)]
+                hwnd = ctypes.windll.user32.GetParent(self.root.winfo_id())
+                fi = FLASHWINFO(ctypes.sizeof(FLASHWINFO), hwnd, 3 | 12, 3, 0)
+                ctypes.windll.user32.FlashWindowEx(ctypes.byref(fi))
+            except Exception:
+                pass
+
+    def job_status_text(self, j):
+        return {"wait": tr("Wachten"), "busy": tr("Bezig"),
+                "done": tr("Deels gelukt") if j.get("partial") else tr("Klaar"),
+                "fail": tr("Mislukt"), "cancel": tr("Geannuleerd")}.get(j["status"], "")
+
+    def refresh_queue_ui(self):
+        if not hasattr(self, "qtree"):
+            return
+        sel = self.qtree.selection()
+        self.qtree.delete(*self.qtree.get_children())
+        with self._qlock:
+            jobs = list(self.queue)
+        for n, j in enumerate(jobs, 1):
+            self.qtree.insert("", "end", iid=str(j["id"]), values=(
+                n, j["title"], f'{j["fmt"].upper()} - {j["qlabel"].split(" (")[0]}',
+                j.get("size") or "\u2014", self.job_status_text(j)))
+        if sel and self.qtree.exists(sel[0]):
+            self.qtree.selection_set(sel[0])
+        pending = sum(1 for j in jobs if j["status"] in ("wait", "busy"))
+        waiting = sum(1 for j in jobs if j["status"] == "wait")
+        it = getattr(self, "nav", {}).get("queue")
+        if it:
+            it.lbl.config(text="\u2261   " + tr("Wachtrij") + (f" ({pending})" if pending else ""))
+        self.queue_note.set(tr("{n} in de wachtrij", n=waiting) if waiting else "")
+
+    def _selected_job(self):
+        sel = self.qtree.selection()
+        if not sel:
+            return None
+        with self._qlock:
+            return next((j for j in self.queue if str(j["id"]) == sel[0]), None)
+
+    def queue_remove(self):
+        j = self._selected_job()
+        if not j:
+            return
+        if j["status"] == "busy":
+            self.cancel_download()
+            return
+        with self._qlock:
+            if j in self.queue:
+                self.queue.remove(j)
+        self.refresh_queue_ui()
+
+    def queue_clear_done(self):
+        with self._qlock:
+            self.queue = [j for j in self.queue if j["status"] in ("wait", "busy")]
+        self.refresh_queue_ui()
+
+    def queue_stop_all(self):
+        with self._qlock:
+            for j in self.queue:
+                if j["status"] == "wait":
+                    j["status"] = "cancel"
+        self.cancel_download()
+        self.refresh_queue_ui()
+
+    def build_queue_page(self):
+        S = self.S
+        p = self.page("queue", tr("Wachtrij"), tr("Downloads die wachten of bezig zijn"))
+        body = ttk.Frame(p)
+        body.pack(fill="both", expand=True, padx=S(32), pady=(0, S(24)))
+        bar = ttk.Frame(body)
+        bar.pack(side="bottom", fill="x", pady=(12, 0))
+        ttk.Button(bar, text=tr("Verwijderen"), style="Ghost.TButton", command=self.queue_remove).pack(side="left")
+        ttk.Button(bar, text=tr("Voltooide wissen"), style="Ghost.TButton",
+                   command=self.queue_clear_done).pack(side="left", padx=8)
+        ttk.Button(bar, text=tr("Alles stoppen"), style="Cancel.TButton", command=self.queue_stop_all).pack(side="right")
+        wrap = ttk.Frame(body, style="Card.TFrame")
+        wrap.pack(fill="both", expand=True)
+        self.qtree = ttk.Treeview(wrap, columns=("n", "titel", "fmt", "size", "status"), show="headings",
+                                  selectmode="browse")
+        for c, t, w in (("n", "#", 40), ("titel", tr("Titel of link"), 380), ("fmt", tr("Formaat"), 200),
+                        ("size", tr("Grootte"), 100), ("status", tr("Status"), 120)):
+            self.qtree.heading(c, text=t, anchor="w")
+            self.qtree.column(c, width=S(w), anchor="w", stretch=(c == "titel"))
+        sb = ttk.Scrollbar(wrap, orient="vertical", command=self.qtree.yview)
+        self.qtree.configure(yscrollcommand=sb.set)
+        self.qtree.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
 
     def prepare(self):
         with self._prep_lock:
@@ -1760,9 +2470,16 @@ class App:
                 self.log(f"ffmpeg: {self.ffmpeg}", "debug")
 
     # ------------------------------------------------------------ hoofdlogica
-    def download(self, url, folder, playlist, fmt, merge, quality, qlabel, simulate):
-        title, ok = None, False
+    def run_job(self, job):
+        url, folder, playlist, fmt = job["url"], job["folder"], job["playlist"], job["fmt"]
+        merge, quality, qlabel, simulate = job["merge"], job["quality"], job["qlabel"], job["simulate"]
+        self._verbose = job.get("verbose", False)
+        title, ok, cancelled = None, False, False
         base = Path(folder)
+        since = time.time()
+        self.cancel_event.clear()
+        self.cur_proc = None
+        self._cancel_delete = None
         try:
             self.log(f"START {url}  [{fmt}, {qlabel}, afspeellijst={playlist}, samenvoegen={merge}]")
             if simulate:
@@ -1774,12 +2491,21 @@ class App:
                     kbps = quality if fmt == "mp3" else 192
                     title = self.download_spotify(url, base, merge, kbps, fmt)
                 else:
-                    title = self.download_youtube(url, base, playlist, fmt, merge, quality)
+                    title = self.download_youtube(url, base, playlist, fmt, merge, quality, job)
             ok = True
-            self.set_status(tr("Klaar!"), 100)
+            if job.get("partial"):
+                self.set_status(tr("Klaar, maar {n} item(s) mislukt. Je kunt het opnieuw proberen via de geschiedenis.",
+                                   n=self._yt_errors), 100)
+            else:
+                self.set_status(tr("Klaar!"), 100)
             self.log("KLAAR", "ok")
             if self.cfg.get("open_after", True) and not simulate:
                 open_path(base)
+        except DownloadCancelled:
+            cancelled = True
+            n = purge_partials(base, since, [self._cancel_delete])
+            self.log(f"GEANNULEERD door gebruiker ({n} restbestand(en) opgeruimd)", "warn")
+            self.set_status(tr("Download geannuleerd."), 0)
         except Exception as e:
             msg = ANSI.sub("", str(e))
             low = msg.lower()
@@ -1788,17 +2514,35 @@ class App:
                 hint = tr("\n\nTip: installeer een JavaScript-runtime met 'winget install DenoLand.Deno' en start opnieuw.")
             elif "429" in msg or "rate" in low:
                 hint = tr("\n\nTip: Spotify/YouTube blokkeert tijdelijk te veel verzoeken. Wacht een paar minuten.")
+            elif ("not a bot" in low or "sign in to confirm" in low) and not job.get("cookies"):
+                hint = tr("\n\nTip: zet bij Instellingen > Cookies je browser aan (Firefox werkt het betrouwbaarst).")
+            elif "postprocessing" in low and fmt == "mp3" and job.get("tags"):
+                hint = tr("\n\nTip: zet bij Instellingen het vinkje 'Titel, artiest en hoesje in de MP3 zetten' uit en probeer opnieuw.")
+            elif "cookie" in low:
+                hint = tr("\n\nTip: sluit je browser en probeer het opnieuw, of kies Firefox bij Instellingen > Cookies.")
             elif "sign in" in low or "403" in msg or "unable to extract" in low or "spotdl" in low:
                 hint = tr("\n\nTip: ") + update_tip()
             self.log("FOUT: " + msg, "error")
             self.log(traceback.format_exc(), "debug")
             self.set_status(tr("Er ging iets mis."), 0)
-            self.root.after(0, lambda: messagebox.showerror(tr("Fout"), msg[-900:] + hint, parent=self.root))
+            with self._qlock:
+                more_waiting = any(j["status"] == "wait" for j in self.queue)
+            if not more_waiting:  # bij een lange wachtrij niet bij elke fout een melding tonen
+                self.root.after(0, lambda: messagebox.showerror(tr("Fout"), msg[-900:] + hint, parent=self.root))
         finally:
-            self.set_busy(False)
+            job["status"] = "done" if ok else ("cancel" if cancelled else "fail")
             self.set_stats(speed="\u2014", eta=tr("klaar") if ok else "\u2014", eta_cap="ETA",
                            elapsed=fmt_dur(time.time() - self._t0))
-            self.add_history(url, title, fmt, qlabel, ok, base)
+            arch, resume = job.get("archive"), False
+            if arch:
+                try:
+                    if ok and not job.get("partial"):
+                        Path(arch).unlink(missing_ok=True)
+                    elif Path(arch).exists():
+                        resume = True
+                except OSError:
+                    pass
+            self.add_history(url, title, fmt, qlabel, ok, base, cancelled, resume=resume, job=job)
 
     def fake_download(self, playlist, merge):
         n = 4 if playlist else 1
@@ -1806,6 +2550,8 @@ class App:
         self.log("SIMULATIE: er wordt niets echt gedownload.", "warn")
         for i in range(1, n + 1):
             for pct in range(0, 101, 10):
+                if self.cancel_event.is_set():
+                    raise DownloadCancelled()
                 time.sleep(0.1)
                 frac = pct / 100
                 overall = ((i - 1) + frac) / n * 100
@@ -1823,8 +2569,14 @@ class App:
         return "Simulatie"
 
     # ----------------------------------------------------------------- YouTube
-    def download_youtube(self, url, base, playlist, fmt, merge, quality):
+    def download_youtube(self, url, base, playlist, fmt, merge, quality, job=None):
+        job = job if job is not None else {}
+        self._yt_errors = 0
+        self._got_file = False
+        trim = job.get("trim") if not (playlist or merge) else None
+        tags = bool(job.get("tags")) and not merge
         tmp = Path(tempfile.mkdtemp(prefix=".tmp_", dir=base)) if merge else None
+        thumbs = Path(tempfile.mkdtemp(prefix=".thumbs_", dir=base)) if (tags and fmt == "mp3") else None
         try:
             safe = str(tmp or base).replace("%", "%%")
             if merge:
@@ -1833,13 +2585,14 @@ class App:
                 outtmpl = (safe + os.sep + "%(playlist_title)s" + os.sep
                            + "%(playlist_index)03d - %(title)s.%(ext)s")
             else:
-                outtmpl = safe + os.sep + "%(title)s.%(ext)s"
+                outtmpl = safe + os.sep + "%(title)s" + (" (fragment)" if trim else "") + ".%(ext)s"
 
             opts = {
                 "outtmpl": outtmpl,
                 "noplaylist": not playlist,
                 "ignoreerrors": playlist,
                 "progress_hooks": [self.hook],
+                "postprocessor_hooks": [self.pp_hook],
                 "logger": YtLogger(self),
                 "quiet": True,
                 "no_warnings": not self._verbose,
@@ -1856,32 +2609,64 @@ class App:
             opts["match_filter"] = block_live
             if not playlist:
                 opts["playlist_items"] = "1"  # nooit per ongeluk een heel kanaal of profiel downloaden
+            elif job.get("items"):
+                opts["playlist_items"] = job["items"]
+            if job.get("cookies"):
+                opts["cookiesfrombrowser"] = (job["cookies"],)
+            if trim:
+                opts["download_ranges"] = self.ytdlp.utils.download_range_func(
+                    None, [(trim[0] or 0, trim[1] or float("inf"))])
+            if playlist and not merge:
+                # Onthoudt welke items al klaar zijn, zodat "opnieuw proberen" alleen de rest doet.
+                ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+                key = hashlib.sha1(f"{url}|{fmt}|{quality}|{job.get('items', '')}".encode()).hexdigest()[:16]
+                archive = ARCHIVE_DIR / f"{key}.txt"
+                if not job.get("retry"):
+                    archive.unlink(missing_ok=True)
+                opts["download_archive"] = str(archive)
+                job["archive"] = str(archive)
             deno = find_deno()
             if deno:
                 opts["js_runtimes"] = {"deno": {"path": deno}}
                 self.log(f"JavaScript-runtime: {deno}", "debug")
             else:
                 self.log("Geen JavaScript-runtime (deno) gevonden: sommige YouTube-formaten kunnen ontbreken.", "warn")
+            pps = []
             if fmt == "mp3":
-                opts.update({
-                    "format": "bestaudio/best",
-                    "postprocessors": [{"key": "FFmpegExtractAudio",
-                                        "preferredcodec": "mp3", "preferredquality": str(quality)}],
-                })
+                opts["format"] = "bestaudio/best"
+                if thumbs:  # hoesje: eerst naar jpg, dan in de MP3 zetten
+                    opts["writethumbnail"] = True
+                    opts["outtmpl"] = {"default": outtmpl,
+                                       "thumbnail": str(thumbs).replace("%", "%%") + os.sep + "%(id)s.%(ext)s"}
+                    pps.append({"key": "FFmpegThumbnailsConvertor", "format": "jpg", "when": "before_dl"})
+                pps.append({"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": str(quality)})
+                if tags:
+                    pps.append({"key": "FFmpegMetadata", "add_metadata": True})
+                    if thumbs:
+                        pps.append({"key": "EmbedThumbnail", "already_have_thumbnail": False})
             else:
                 if quality:
                     fmt_sel = f"bv*[height<={quality}]+ba/b[height<={quality}]/bv*+ba/b"
                 else:
                     fmt_sel = "bv*+ba/b"
                 opts.update({"format": fmt_sel, "merge_output_format": "mp4"})
+            if pps:
+                opts["postprocessors"] = pps
             self.log(f"yt-dlp formaat: {opts.get('format')}", "debug")
             self.log(f"yt-dlp uitvoer: {outtmpl}", "debug")
 
             with self.ytdlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(url, download=True)
+            if self.cancel_event.is_set():
+                raise DownloadCancelled()
             if self._live_blocked and not playlist:
                 raise RuntimeError(tr("Dit is een live stream. Live streams worden niet ondersteund. "
                                    "Probeer het opnieuw als de uitzending klaar is (dan staat hij als video online)."))
+            if playlist and self._yt_errors and not self._got_file:
+                raise RuntimeError(tr("Er is niets gedownload. De video's zijn overgeslagen of niet beschikbaar "
+                                      "(bijvoorbeeld privé, alleen voor abonnees of beperkt in jouw land)."))
+            if playlist and self._yt_errors:
+                job["partial"] = True
             title = (info or {}).get("title") or ""
 
             if merge:
@@ -1892,11 +2677,13 @@ class App:
                 out = unique(base / f"{name}.{fmt}")
                 self.set_status(tr("{n} bestanden samenvoegen tot 1 bestand... dit kan even duren.", n=len(files)), 100)
                 self.set_stats(speed="\u2014", eta=tr("samenvoegen..."))
-                merge_files(self.ffmpeg, files, out, fmt, tmp, quality, self.log)
+                merge_files(self.ffmpeg, files, out, fmt, tmp, quality, self.log,
+                            cancel=self.cancel_event.is_set, set_proc=self._set_proc)
             return title
         finally:
-            if tmp:
-                shutil.rmtree(tmp, ignore_errors=True)
+            for d in (tmp, thumbs):
+                if d:
+                    shutil.rmtree(d, ignore_errors=True)
 
     # ----------------------------------------------------------------- Spotify
     def download_spotify(self, url, base, merge, kbps, fmt):
@@ -1922,9 +2709,12 @@ class App:
             deno = find_deno()
             if deno:
                 env["PATH"] = str(Path(deno).parent) + os.pathsep + env.get("PATH", "")
+            if self.cancel_event.is_set():
+                raise DownloadCancelled()
             self.set_status(tr("Nummers zoeken en downloaden..."))
             proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                     encoding="utf-8", errors="replace", env=env, creationflags=NOWIN)
+            self._set_proc(proc)
             total, done, tail = 0, 0, []
             for line in proc.stdout:
                 line = ANSI.sub("", line).strip()
@@ -1946,6 +2736,9 @@ class App:
                     self.set_stats(speed=tr("{rate} nrs/min", rate=f"{done / elapsed * 60:.1f}"), eta=fmt_dur(eta),
                                    eta_cap=tr("ETA (HELE LIJST)"), size=tr("{done} / {total} nummers", done=done, total=total or "?"))
             rc = proc.wait()
+            self._set_proc(None)
+            if self.cancel_event.is_set():
+                raise DownloadCancelled()
             if rc != 0 or done == 0:
                 raise RuntimeError(tr("spotDL gaf een fout:\n") + "\n".join(tail)[-600:])
 
@@ -1959,7 +2752,8 @@ class App:
                 out = unique(base / f"{name}.mp3")
                 self.set_status(tr("{n} nummers samenvoegen tot 1 bestand...", n=len(files)), 100)
                 self.set_stats(speed="\u2014", eta=tr("samenvoegen..."))
-                merge_files(self.ffmpeg, files, out, "mp3", tmp, kbps, self.log)
+                merge_files(self.ffmpeg, files, out, "mp3", tmp, kbps, self.log,
+                            cancel=self.cancel_event.is_set, set_proc=self._set_proc)
             return name or "Spotify"
         finally:
             if tmp:
@@ -1969,6 +2763,10 @@ class App:
 if __name__ == "__main__":
     import multiprocessing
     multiprocessing.freeze_support()
+
+    if len(sys.argv) > 1 and sys.argv[1] == "--make-manifest":
+        make_manifest(*(sys.argv[2:5] + [""] * (5 - len(sys.argv))))
+        sys.exit(0)
 
     if FROZEN:
         install_no_console_popen()
@@ -1998,7 +2796,7 @@ if __name__ == "__main__":
         err = traceback.format_exc()
         path = crash_log(err)
         try:
-            messagebox.showerror("Onverwachte fout", err[-1200:] + (tr("\n\nOok opgeslagen in:\n{path}", path=path) if path else ""))
+            messagebox.showerror(tr("Onverwachte fout"), err[-1200:] + (tr("\n\nOok opgeslagen in:\n{path}", path=path) if path else ""))
         except Exception:
             try:
                 print(err)

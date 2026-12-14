@@ -72,11 +72,16 @@ if "!ISCC!"=="" (
 echo Gevonden: !ISCC!
 echo.
 echo [4/4] Installer maken...
-"!ISCC!" /Qp /DAppVersion=!VER! installer.iss
+echo Dit kan enkele minuten duren: de app wordt nu ingepakt. Hieronder zie je welke bestanden worden verwerkt.
+"!ISCC!" /DAppVersion=!VER! installer.iss
 if errorlevel 1 goto fout
 copy /y "installer_output\Downloader-Setup.exe" "Downloader-Setup.exe" >nul
 set HASH=
 for /f "usebackq" %%H in (`powershell -NoProfile -Command "(Get-FileHash -Algorithm SHA256 'Downloader-Setup.exe').Hash.ToLower()"`) do set HASH=%%H
+set SITEBASE=
+if exist update.json del update.json
+if exist website_url.txt set /p SITEBASE=<website_url.txt
+if not "!SITEBASE!"=="" py youtube_downloader.py --make-manifest !VER! !HASH! "!SITEBASE!"
 echo.
 echo ==============================================
 echo   Klaar!
@@ -89,6 +94,8 @@ echo Een update uitbrengen? Maak op GitHub een release met tag v!VER! en upload 
 echo Zet dit in de beschrijving van de release, dan controleert de app de download:
 echo   sha256: !HASH!
 echo.
+if exist update.json echo Eigen website: upload Downloader-Setup.exe en update.json naar !SITEBASE!
+if exist update.json echo.
 pause
 exit /b 0
 

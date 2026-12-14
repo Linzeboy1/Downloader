@@ -20,7 +20,9 @@ PrivilegesRequired=lowest
 OutputDir=installer_output
 OutputBaseFilename=Downloader-Setup
 UninstallDisplayIcon={app}\Downloader.exe
-Compression=lzma2
+; Sneller comprimeren: de installer wordt iets groter, maar het bouwen duurt veel korter.
+Compression=lzma2/fast
+LZMANumBlockThreads=4
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
@@ -34,6 +36,16 @@ SetupIconFile=icon.ico
 [Languages]
 Name: "dutch"; MessagesFile: "compiler:Languages\Dutch.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
+; Extra talen: alleen toegevoegd als Inno Setup ze meelevert, zodat het bouwen nooit hierop vastloopt.
+#if FileExists(CompilerPath + "Languages\German.isl")
+Name: "german"; MessagesFile: "compiler:Languages\German.isl"
+#endif
+#if FileExists(CompilerPath + "Languages\French.isl")
+Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+#endif
+#if FileExists(CompilerPath + "Languages\Spanish.isl")
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+#endif
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
