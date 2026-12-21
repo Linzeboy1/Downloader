@@ -1,0 +1,57 @@
+name: Automatisch bouwen met de nieuwste yt-dlp
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"   # elke maandag om 05:00 UTC
+  workflow_dispatch:       # of handmatig starten via het tabblad Actions
+    inputs:
+      force:
+        description: "Altijd bouwen, ook als yt-dlp niet nieuwer is"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CI: "true"
+      PY: python
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Is er een nieuwe yt-dlp?
+        id: check
+        env:
+          FORCE: ${{ inputs.force }}
+        run: python ci_release.py check
+
+      - name: Inno Setup installeren
+        if: steps.check.outputs.build == 'true'
+        run: choco install innosetup -y --no-progress
+
+      - name: Versienummer instellen
+        if: steps.check.outputs.build == 'true'
+        run: python ci_release.py patch ${{ steps.check.outputs.version }}
+
+      - name: Installer bouwen
+        if: steps.check.outputs.build == 'true'
+        shell: cmd
+        run: |
+          call build_installer.bat
+          if errorlevel 1 exit /b 1
+
+      - name: Release publiceren
+        if: steps.check.outputs.build == 'true'
+        run: |
+          python ci_release.py notes ${{ steps.check.outputs.version }} ${{ steps.check.outputs.ytdlp }}
+          gh release create "v${{ steps.check.outputs.version }}" Downloader-Setup.exe --title "Downloader ${{ steps.check.outputs.version }}" --notes-file release_notes.md

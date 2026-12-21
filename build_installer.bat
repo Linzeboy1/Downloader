@@ -2,6 +2,9 @@
 setlocal enabledelayedexpansion
 chcp 65001 >nul
 cd /d "%~dp0"
+if not defined PY set PY=py
+%PY% --version >nul 2>nul
+if errorlevel 1 set PY=python
 echo ==============================================
 echo   Downloader-installer bouwen - enkele minuten
 echo ==============================================
@@ -15,7 +18,7 @@ if not exist installer.iss (
   goto fout
 )
 set VER=
-for /f "usebackq" %%V in (`py -c "import re;print(re.search(r'APP_VERSION\s*=\s*.([0-9.]+).',open('youtube_downloader.py').read()).group(1))"`) do set VER=%%V
+for /f "usebackq" %%V in (`%PY% -c "import re;print(re.search(r'APP_VERSION\s*=\s*.([0-9.]+).',open('youtube_downloader.py').read()).group(1))"`) do set VER=%%V
 if "!VER!"=="" (
   echo Kon het versienummer niet lezen uit youtube_downloader.py.
   goto fout
@@ -26,15 +29,15 @@ set ICON=
 if exist icon.ico set ICON=--icon "%~dp0icon.ico" --add-data "%~dp0icon.ico;."
 if not exist icon.ico echo LET OP: icon.ico staat niet in deze map. Zonder dit bestand krijgt de app geen pictogram.
 echo [1/4] Onderdelen installeren...
-py -m pip install -U pip pyinstaller "yt-dlp[default]" imageio-ffmpeg pillow
+%PY% -m pip install -U pip pyinstaller "yt-dlp[default]" imageio-ffmpeg pillow
 if errorlevel 1 goto fout
-py -m pip install -U spotdl
+%PY% -m pip install -U spotdl
 set EXTRA=
-py -c "import spotdl" >nul 2>nul
+%PY% -c "import spotdl" >nul 2>nul
 if not errorlevel 1 (
   set EXTRA=--collect-all spotdl --copy-metadata spotdl
   for %%M in (ytmusicapi pykakasi syncedlyrics spotipy) do (
-    py -c "import %%M" >nul 2>nul
+    %PY% -c "import %%M" >nul 2>nul
     if not errorlevel 1 set EXTRA=!EXTRA! --collect-all %%M
   )
 ) else (
@@ -47,14 +50,14 @@ set DENO=
 if exist deno.exe set DENO=--add-data "%~dp0deno.exe;."
 if not exist deno.exe echo LET OP: deno kon niet worden opgehaald. De app werkt dan, maar sommige YouTube-formaten kunnen ontbreken.
 set EJS=
-py -c "import yt_dlp_ejs" >nul 2>nul
+%PY% -c "import yt_dlp_ejs" >nul 2>nul
 if not errorlevel 1 set EJS=--collect-all yt_dlp_ejs
 set CURL=
-py -c "import curl_cffi" >nul 2>nul
+%PY% -c "import curl_cffi" >nul 2>nul
 if not errorlevel 1 set CURL=--collect-all curl_cffi
 echo.
 echo [2/4] Programma bouwen...
-py -m PyInstaller --noconfirm --clean --onedir --noconsole --name Downloader !ICON! --collect-all yt_dlp --collect-all imageio_ffmpeg --hidden-import PIL._tkinter_finder !DENO! !EJS! !CURL! !EXTRA! youtube_downloader.py
+%PY% -m PyInstaller --noconfirm --clean --onedir --noconsole --name Downloader !ICON! --collect-all yt_dlp --collect-all imageio_ffmpeg --hidden-import PIL._tkinter_finder !DENO! !EJS! !CURL! !EXTRA! youtube_downloader.py
 if errorlevel 1 goto fout
 echo.
 echo [3/4] Inno Setup zoeken...
@@ -81,7 +84,7 @@ for /f "usebackq" %%H in (`powershell -NoProfile -Command "(Get-FileHash -Algori
 set SITEBASE=
 if exist update.json del update.json
 if exist website_url.txt set /p SITEBASE=<website_url.txt
-if not "!SITEBASE!"=="" py youtube_downloader.py --make-manifest !VER! !HASH! "!SITEBASE!"
+if not "!SITEBASE!"=="" %PY% youtube_downloader.py --make-manifest !VER! !HASH! "!SITEBASE!"
 echo.
 echo ==============================================
 echo   Klaar!
@@ -96,7 +99,7 @@ echo   sha256: !HASH!
 echo.
 if exist update.json echo Eigen website: upload Downloader-Setup.exe en update.json naar !SITEBASE!
 if exist update.json echo.
-pause
+if not defined CI pause
 exit /b 0
 
 :zoek_iscc
@@ -109,5 +112,5 @@ exit /b 0
 :fout
 echo.
 echo Er ging iets mis. Maak een screenshot van dit venster en stuur het naar mij.
-pause
+if not defined CI pause
 exit /b 1

@@ -31,7 +31,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-APP_VERSION = "2.5.3"
+APP_VERSION = "2.6.0"
 # Waar de app naar updates zoekt: GitHub "gebruiker/repo" of een https-link naar een update.json.
 # Je kunt dit ook in de app invullen onder Instellingen > Updates.
 DEFAULT_UPDATE_SOURCE = "Linzeboy1/Downloader"
@@ -210,6 +210,54 @@ TR = {
     "De controlesom van het bestand klopt niet. Update afgebroken.": ("The file's checksum does not match. Update aborted.", "Die Prüfsumme der Datei stimmt nicht. Update abgebrochen.", "La somme de contrôle du fichier ne correspond pas. Mise à jour annulée.", "La suma de verificación del archivo no coincide. Actualización cancelada."),
     "Update mislukt": ("Update failed", "Update fehlgeschlagen", "Échec de la mise à jour", "Error en la actualización"),
     "Kon de installer niet starten:\n{err}\n\nHet bestand staat hier:\n{path}": ("Could not start the installer:\n{err}\n\nThe file is here:\n{path}", "Der Installer konnte nicht gestartet werden:\n{err}\n\nDie Datei befindet sich hier:\n{path}", "Impossible de lancer l'installateur :\n{err}\n\nLe fichier se trouve ici :\n{path}", "No se pudo iniciar el instalador:\n{err}\n\nEl archivo está aquí:\n{path}"),
+    # ---- wachtrij, schatting, extra opties
+    "\n\nTip: sluit je browser en probeer het opnieuw, of kies Firefox bij Instellingen > Cookies.": ("\n\nTip: close your browser and try again, or choose Firefox under Settings > Cookies.", "\n\nTipp: Schließe deinen Browser und versuche es erneut, oder wähle Firefox unter Einstellungen > Cookies.", "\n\nAstuce : fermez votre navigateur et réessayez, ou choisissez Firefox dans Paramètres > Cookies.", "\n\nConsejo: cierra tu navegador y vuelve a intentarlo, o elige Firefox en Ajustes > Cookies."),
+    "\n\nTip: zet bij Instellingen > Cookies je browser aan (Firefox werkt het betrouwbaarst).": ("\n\nTip: turn on your browser under Settings > Cookies (Firefox works most reliably).", "\n\nTipp: Aktiviere unter Einstellungen > Cookies deinen Browser (Firefox funktioniert am zuverlässigsten).", "\n\nAstuce : activez votre navigateur dans Paramètres > Cookies (Firefox est le plus fiable).", "\n\nConsejo: activa tu navegador en Ajustes > Cookies (Firefox es el más fiable)."),
+    "\n\nTip: zet bij Instellingen het vinkje 'Titel, artiest en hoesje in de MP3 zetten' uit en probeer opnieuw.": ("\n\nTip: turn off 'Add title, artist and cover to the MP3' under Settings and try again.", "\n\nTipp: Deaktiviere unter Einstellungen 'Titel, Künstler und Cover in die MP3 schreiben' und versuche es erneut.", "\n\nAstuce : désactivez « Ajouter titre, artiste et pochette au MP3 » dans Paramètres et réessayez.", "\n\nConsejo: desactiva 'Añadir título, artista y portada al MP3' en Ajustes e inténtalo de nuevo."),
+    "ALLEEN EEN DEEL (OPTIONEEL)": ("ONLY A PART (OPTIONAL)", "NUR EIN TEIL (OPTIONAL)", "SEULEMENT UNE PARTIE (FACULTATIF)", "SOLO UNA PARTE (OPCIONAL)"),
+    "Alles": ("All", "Alle", "Tout", "Todo"),
+    "Alles stoppen": ("Stop all", "Alle stoppen", "Tout arrêter", "Detener todo"),
+    "Bezig": ("Working", "Läuft", "En cours", "En curso"),
+    "COOKIES VAN BROWSER": ("BROWSER COOKIES", "BROWSER-COOKIES", "COOKIES DU NAVIGATEUR", "COOKIES DEL NAVEGADOR"),
+    "Geen": ("None", "Keine", "Aucun", "Ninguno"),
+    "Deels gelukt": ("Partly done", "Teilweise fertig", "Partiellement terminé", "Parcialmente listo"),
+    "Downloads die wachten of bezig zijn": ("Downloads that are waiting or running", "Downloads, die warten oder laufen", "Téléchargements en attente ou en cours", "Descargas en espera o en curso"),
+    "Er is niets gedownload. De video's zijn overgeslagen of niet beschikbaar (bijvoorbeeld privé, alleen voor abonnees of beperkt in jouw land).": ("Nothing was downloaded. The videos were skipped or are unavailable (for example private, subscribers only or restricted in your country).", "Es wurde nichts heruntergeladen. Die Videos wurden übersprungen oder sind nicht verfügbar (zum Beispiel privat, nur für Abonnenten oder in deinem Land eingeschränkt).", "Rien n'a été téléchargé. Les vidéos ont été ignorées ou sont indisponibles (par exemple privées, réservées aux abonnés ou restreintes dans votre pays).", "No se descargó nada. Los vídeos se omitieron o no están disponibles (por ejemplo privados, solo para suscriptores o restringidos en tu país)."),
+    "Gebruik Downloader alleen voor video's en muziek waarvoor je toestemming hebt of die je zelf hebt gemaakt.": ("Only use Downloader for videos and music you have permission to download or that you made yourself.", "Verwende Downloader nur für Videos und Musik, für die du die Erlaubnis hast oder die du selbst gemacht hast.", "N'utilisez Downloader que pour des vidéos et de la musique pour lesquelles vous avez l'autorisation ou que vous avez créées vous-même.", "Usa Downloader solo para vídeos y música para los que tengas permiso o que hayas creado tú."),
+    "Gebruikte onderdelen:": ("Components used:", "Verwendete Komponenten:", "Composants utilisés :", "Componentes utilizados:"),
+    "Geluid afspelen als alles klaar is": ("Play a sound when everything is done", "Ton abspielen, wenn alles fertig ist", "Émettre un son quand tout est terminé", "Reproducir un sonido cuando todo termine"),
+    "Geschatte grootte: {size}": ("Estimated size: {size}", "Geschätzte Größe: {size}", "Taille estimée : {size}", "Tamaño estimado: {size}"),
+    "Geselecteerd: {n} van {total}": ("Selected: {n} of {total}", "Ausgewählt: {n} von {total}", "Sélectionnés : {n} sur {total}", "Seleccionados: {n} de {total}"),
+    "Grootte": ("Size", "Größe", "Taille", "Tamaño"),
+    "Handig voor video's met leeftijdsbeperking of als YouTube vraagt of je geen robot bent. Firefox werkt het betrouwbaarst. De cookies blijven op je pc.": ("Useful for age-restricted videos or when YouTube asks whether you are a robot. Firefox works most reliably. The cookies stay on your PC.", "Nützlich für Videos mit Altersbeschränkung oder wenn YouTube fragt, ob du ein Roboter bist. Firefox funktioniert am zuverlässigsten. Die Cookies bleiben auf deinem PC.", "Utile pour les vidéos soumises à une limite d'âge ou quand YouTube demande si vous êtes un robot. Firefox est le plus fiable. Les cookies restent sur votre PC.", "Útil para vídeos con restricción de edad o cuando YouTube pregunta si eres un robot. Firefox es el más fiable. Las cookies se quedan en tu PC."),
+    "Het rapport is gekopieerd naar je klembord. Het bevat je logboek (zonder je gebruikersnaam). Controleer het en plak het in het bericht dat nu opent.": ("The report has been copied to your clipboard. It contains your log (without your user name). Check it and paste it into the message that opens now.", "Der Bericht wurde in die Zwischenablage kopiert. Er enthält dein Protokoll (ohne deinen Benutzernamen). Prüfe ihn und füge ihn in die Nachricht ein, die sich jetzt öffnet.", "Le rapport a été copié dans le presse-papiers. Il contient votre journal (sans votre nom d'utilisateur). Vérifiez-le et collez-le dans le message qui s'ouvre maintenant.", "El informe se ha copiado al portapapeles. Contiene tu registro (sin tu nombre de usuario). Revísalo y pégalo en el mensaje que se abre ahora."),
+    "Kies items": ("Choose items", "Einträge wählen", "Choisir les éléments", "Elegir elementos"),
+    "Kies items...": ("Choose items...", "Einträge wählen...", "Choisir les éléments...", "Elegir elementos..."),
+    "Kies minstens één item.": ("Choose at least one item.", "Wähle mindestens einen Eintrag.", "Choisissez au moins un élément.", "Elige al menos un elemento."),
+    "Klaar, maar {n} item(s) mislukt. Je kunt het opnieuw proberen via de geschiedenis.": ("Done, but {n} item(s) failed. You can try again from the history.", "Fertig, aber {n} Eintrag/Einträge fehlgeschlagen. Du kannst es im Verlauf erneut versuchen.", "Terminé, mais {n} élément(s) ont échoué. Vous pouvez réessayer depuis l'historique.", "Listo, pero {n} elemento(s) fallaron. Puedes volver a intentarlo desde el historial."),
+    "Niets": ("None", "Keine", "Aucun", "Ninguno"),
+    "OPTIES": ("OPTIONS", "OPTIONEN", "OPTIONS", "OPCIONES"),
+    "OVER & HULP": ("ABOUT & HELP", "ÜBER & HILFE", "À PROPOS & AIDE", "ACERCA DE & AYUDA"),
+    "Ongeldige tijd": ("Invalid time", "Ungültige Zeit", "Heure invalide", "Hora no válida"),
+    "Ongeldige tijd. Gebruik bijvoorbeeld 1:30 of 0:45.": ("Invalid time. Use for example 1:30 or 0:45.", "Ungültige Zeit. Verwende zum Beispiel 1:30 oder 0:45.", "Heure invalide. Utilisez par exemple 1:30 ou 0:45.", "Hora no válida. Usa por ejemplo 1:30 o 0:45."),
+    "Opnieuw proberen": ("Try again", "Erneut versuchen", "Réessayer", "Reintentar"),
+    "Over & licenties": ("About & licenses", "Über & Lizenzen", "À propos & licences", "Acerca de & licencias"),
+    "Over Downloader": ("About Downloader", "Über Downloader", "À propos de Downloader", "Acerca de Downloader"),
+    "Probleem melden": ("Report a problem", "Problem melden", "Signaler un problème", "Informar de un problema"),
+    "Sluiten": ("Close", "Schließen", "Fermer", "Cerrar"),
+    "Status": ("Status", "Status", "Statut", "Estado"),
+    "Titel, artiest en hoesje in de MP3 zetten": ("Add title, artist and cover to the MP3", "Titel, Künstler und Cover in die MP3 schreiben", "Ajouter titre, artiste et pochette au MP3", "Añadir título, artista y portada al MP3"),
+    "Tot": ("To", "Bis", "À", "Hasta"),
+    "Van": ("From", "Von", "De", "Desde"),
+    "Verwijderen": ("Remove", "Entfernen", "Supprimer", "Quitar"),
+    "Voltooide wissen": ("Clear finished", "Fertige entfernen", "Effacer les terminés", "Borrar terminados"),
+    "Wachten": ("Waiting", "Wartet", "En attente", "En espera"),
+    "Wachtrij": ("Queue", "Warteschlange", "File d'attente", "Cola"),
+    "Wachtrij klaar: {ok} gelukt, {fail} mislukt": ("Queue finished: {ok} succeeded, {fail} failed", "Warteschlange fertig: {ok} erfolgreich, {fail} fehlgeschlagen", "File terminée : {ok} réussis, {fail} échoués", "Cola terminada: {ok} correctas, {fail} con error"),
+    "bijv. 1:30": ("e.g. 1:30", "z. B. 1:30", "p. ex. 1:30", "p. ej. 1:30"),
+    "ca. {size}": ("approx. {size}", "ca. {size}", "env. {size}", "aprox. {size}"),
+    "ca. {size} of meer": ("approx. {size} or more", "ca. {size} oder mehr", "env. {size} ou plus", "aprox. {size} o más"),
+    "{n} in de wachtrij": ("{n} in the queue", "{n} in der Warteschlange", "{n} dans la file d'attente", "{n} en la cola"),
 }
 
 
@@ -613,7 +661,7 @@ def merge_files(ffmpeg, files, out, fmt, workdir, quality, log=None, cancel=None
 def clean_notes(text):
     """Haalt de sha256-regel en opmaak uit de release notes en kiest het deel voor de taal van de app.
     Release notes mogen twee delen hebben, gescheiden door een regel met ---: eerst Nederlands, dan Engels."""
-    text = re.sub(r"(?im)^[ \t]*sha256\W+[0-9a-f]{64}[ \t]*$", "", text or "")
+    text = re.sub(r"(?im)^[ \t]*(?:sha256\W+[0-9a-f]{64}|yt-dlp:\s*[\w.]+)[ \t]*$", "", text or "")
     parts = [p.strip() for p in re.split(r"(?m)^[ \t]*-{3,}[ \t]*$", text) if p.strip()]
     if not parts:
         return ""
@@ -1111,6 +1159,7 @@ class App:
         self._ticking = False
         self._batch = {"done": 0, "fail": 0, "cancel": 0}
         self.queue_note = tk.StringVar(value="")
+        self._scroll_canvases = {}
         self.trim_from = tk.StringVar()
         self.trim_to = tk.StringVar()
         self.tagsvar = tk.BooleanVar(value=bool(self.cfg.get("tags", True)))
@@ -1240,7 +1289,9 @@ class App:
     def build_download_page(self):
         S = self.S
         p = self.page("download", tr("Nieuwe download"), tr("YouTube, Spotify, TikTok & Twitch naar MP3 of MP4"))
-        col = self.centered(p, 800)
+        inner, bind_scroll = self.scrollable(p, "download")
+        col = self.centered(inner, 800)
+        bind_scroll()
 
         c1 = self.card(col)
         cap = ttk.Frame(c1, style="Card.TFrame")
@@ -1444,29 +1495,9 @@ class App:
     def build_settings_page(self):
         S = self.S
         p = self.page("settings", tr("Instellingen"), tr("Pas de app aan"))
-        outer = ttk.Frame(p)
-        outer.pack(fill="both", expand=True)
-        canvas = tk.Canvas(outer, bg=BG, highlightthickness=0, borderwidth=0)
-        vsb = ttk.Scrollbar(outer, orient="vertical", command=canvas.yview)
-        canvas.configure(yscrollcommand=vsb.set)
-        canvas.pack(side="left", fill="both", expand=True)
-        inner = ttk.Frame(canvas)
-        win = canvas.create_window((0, 0), window=inner, anchor="nw")
-        inner.head = p.head
-        self._settings_canvas = canvas
+        inner, bind_scroll = self.scrollable(p, "settings")
         col = self.centered(inner, 1100)
-
-        def update_scroll(e=None):
-            canvas.itemconfigure(win, width=canvas.winfo_width())
-            canvas.configure(scrollregion=canvas.bbox("all"))
-            need = inner.winfo_reqheight() > canvas.winfo_height()
-            if need and not vsb.winfo_ismapped():
-                vsb.pack(side="right", fill="y", before=canvas)
-            elif not need and vsb.winfo_ismapped():
-                vsb.pack_forget()
-        inner.bind("<Configure>", update_scroll, add="+")
-        canvas.bind("<Configure>", update_scroll)
-        self.root.bind_all("<MouseWheel>", self._on_wheel)
+        bind_scroll()
         col.columnconfigure(0, weight=1, uniform="s")
         col.columnconfigure(1, weight=1, uniform="s")
         left = ttk.Frame(col)
@@ -1478,7 +1509,7 @@ class App:
         ttk.Label(c, text=tr("STANDAARD OPSLAAN IN"), style="Cap.TLabel").pack(anchor="w")
         fr = ttk.Frame(c, style="Card.TFrame")
         fr.pack(fill="x", pady=(8, 0))
-        ttk.Entry(fr, textvariable=self.folder, state="readonly").pack(side="left", fill="x", expand=True, ipady=4)
+        ttk.Entry(fr, textvariable=self.folder, state="readonly", width=10).pack(side="left", fill="x", expand=True, ipady=4)
         ttk.Button(fr, text=tr("Kies map"), style="Ghost.TButton", command=self.choose_folder).pack(side="left", padx=(8, 0))
         ttk.Checkbutton(c, text=tr("Map openen als een download klaar is"), variable=self.openvar,
                         style="Card.TCheckbutton", command=self.save_settings).pack(anchor="w", pady=(14, 0))
@@ -1503,32 +1534,35 @@ class App:
 
         c = self.card(right)
         ttk.Label(c, text=tr("UPDATES"), style="Cap.TLabel").pack(anchor="w")
-        row = ttk.Frame(c, style="Card.TFrame")
-        row.pack(fill="x", pady=(8, 0))
-        ttk.Label(row, text=tr("Huidige versie: {v}", v=APP_VERSION), style="Card.TLabel").pack(side="left")
-        ttk.Button(row, text=tr("Controleer op updates"), style="Ghost.TButton",
-                   command=self.check_updates).pack(side="right")
+        ttk.Label(c, text=tr("Huidige versie: {v}", v=APP_VERSION), style="Card.TLabel").pack(anchor="w", pady=(8, 0))
+        ttk.Button(c, text=tr("Controleer op updates"), style="Ghost.TButton",
+                   command=self.check_updates).pack(anchor="w", pady=(8, 0))
         ttk.Checkbutton(c, text=tr("Automatisch controleren bij het opstarten"), variable=self.autoupd,
                         style="Card.TCheckbutton", command=self.save_settings).pack(anchor="w", pady=(14, 0))
         # De update-bron staat vast op GitHub; alleen in dev mode kun je hem aanpassen.
         self.src_slot = ttk.Frame(c, style="Card.TFrame")
         self.src_slot.pack(fill="x")
         self.src_static = ttk.Label(self.src_slot, text="", style="CardSub.TLabel", wraplength=S(380))
+        self.autowrap(self.src_static, c)
         self.src_edit = ttk.Frame(self.src_slot, style="Card.TFrame")
         ttk.Label(self.src_edit, text=tr("UPDATE-BRON"), style="Cap.TLabel").pack(anchor="w", pady=(14, 0))
         erow = ttk.Frame(self.src_edit, style="Card.TFrame")
         erow.pack(fill="x", pady=(6, 0))
-        e = ttk.Entry(erow, textvariable=self.updsrc)
+        e = ttk.Entry(erow, textvariable=self.updsrc, width=10)
         e.pack(side="left", fill="x", expand=True, ipady=4)
         ttk.Button(erow, text=tr("Standaard"), style="Ghost.TButton",
                    command=self.reset_update_source).pack(side="left", padx=(8, 0))
         e.bind("<FocusOut>", lambda ev: self.save_settings())
         e.bind("<Return>", lambda ev: self.save_settings())
-        ttk.Label(self.src_edit, text=tr("GitHub-link of 'gebruiker/repo', of een https-link naar update.json"),
-                  style="CardSub.TLabel", wraplength=S(380)).pack(anchor="w", pady=(6, 0))
+        hint_lbl = ttk.Label(self.src_edit, text=tr("GitHub-link of 'gebruiker/repo', of een https-link naar update.json"),
+                             style="CardSub.TLabel", wraplength=S(380))
+        hint_lbl.pack(anchor="w", pady=(6, 0))
+        self.autowrap(hint_lbl, c)
         self.refresh_update_source_ui()
-        ttk.Label(c, textvariable=self.upd_status, style="CardSub.TLabel", wraplength=S(380),
-                  foreground=ACCENT_H).pack(anchor="w", pady=(8, 0))
+        upd_lbl = ttk.Label(c, textvariable=self.upd_status, style="CardSub.TLabel", wraplength=S(380),
+                            foreground=ACCENT_H)
+        upd_lbl.pack(anchor="w", pady=(8, 0))
+        self.autowrap(upd_lbl, c)
 
         c = self.card(right)
         ttk.Label(c, text=tr("COOKIES VAN BROWSER"), style="Cap.TLabel").pack(anchor="w")
@@ -1536,25 +1570,59 @@ class App:
                            values=[tr(l) for _v, l in COOKIE_BROWSERS], width=28)
         ccb.pack(anchor="w", pady=(8, 0), ipady=4)
         ccb.bind("<<ComboboxSelected>>", lambda e: (self.save_settings(), self.schedule_preview()))
-        ttk.Label(c, text=tr("Handig voor video's met leeftijdsbeperking of als YouTube vraagt of je geen robot bent. "
-                             "Firefox werkt het betrouwbaarst. De cookies blijven op je pc."),
-                  style="CardSub.TLabel", wraplength=S(380)).pack(anchor="w", pady=(10, 0))
+        ck_lbl = ttk.Label(c, text=tr("Handig voor video's met leeftijdsbeperking of als YouTube vraagt of je geen robot bent. "
+                                      "Firefox werkt het betrouwbaarst. De cookies blijven op je pc."),
+                           style="CardSub.TLabel", wraplength=S(380))
+        ck_lbl.pack(anchor="w", pady=(10, 0))
+        self.autowrap(ck_lbl, c)
 
         c = self.card(right)
         ttk.Label(c, text=tr("OVER & HULP"), style="Cap.TLabel").pack(anchor="w")
-        row2 = ttk.Frame(c, style="Card.TFrame")
-        row2.pack(fill="x", pady=(8, 0))
-        ttk.Button(row2, text=tr("Probleem melden"), style="Ghost.TButton", command=self.report_problem).pack(side="left")
-        ttk.Button(row2, text=tr("Over & licenties"), style="Ghost.TButton", command=self.show_about).pack(side="left", padx=8)
+        ttk.Button(c, text=tr("Probleem melden"), style="Ghost.TButton", command=self.report_problem).pack(anchor="w", pady=(8, 0))
+        ttk.Button(c, text=tr("Over & licenties"), style="Ghost.TButton", command=self.show_about).pack(anchor="w", pady=(6, 0))
         ttk.Label(c, text=tr("ONTWIKKELAAR"), style="Cap.TLabel").pack(anchor="w", pady=(16, 0))
         ttk.Checkbutton(c, text=tr("Dev mode (extra tab met live log en tools)"),
                         variable=self.devvar, style="Card.TCheckbutton",
                         command=self.on_dev_toggle).pack(anchor="w", pady=(8, 0))
         ttk.Label(c, text=tr("Snelkoppeling: Ctrl+Shift+D"), style="CardSub.TLabel").pack(anchor="w", pady=(6, 0))
 
+    def scrollable(self, p, name):
+        """Maakt van een pagina een scrollbare pagina. Geeft (binnenframe, functie om de scroll te koppelen) terug."""
+        outer = ttk.Frame(p)
+        outer.pack(fill="both", expand=True)
+        canvas = tk.Canvas(outer, bg=BG, highlightthickness=0, borderwidth=0, yscrollincrement=self.S(40))
+        vsb = ttk.Scrollbar(outer, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=vsb.set)
+        canvas.pack(side="left", fill="both", expand=True)
+        inner = ttk.Frame(canvas)
+        win = canvas.create_window((0, 0), window=inner, anchor="nw")
+        inner.head = p.head
+        self._scroll_canvases[name] = canvas
+
+        def update_scroll(e=None):
+            canvas.itemconfigure(win, width=canvas.winfo_width())
+            canvas.configure(scrollregion=canvas.bbox("all"))
+            need = inner.winfo_reqheight() > canvas.winfo_height()
+            if need and not vsb.winfo_ismapped():
+                vsb.pack(side="right", fill="y", before=canvas)
+            elif not need and vsb.winfo_ismapped():
+                vsb.pack_forget()
+
+        def bind_scroll():
+            inner.bind("<Configure>", update_scroll, add="+")
+            canvas.bind("<Configure>", update_scroll)
+        if not getattr(self, "_wheel_bound", False):
+            self.root.bind_all("<MouseWheel>", self._on_wheel)
+            self._wheel_bound = True
+        return inner, bind_scroll
+
+    def autowrap(self, label, card, margin=40):
+        """Laat een tekst meekrimpen met de breedte van zijn kaart."""
+        card.bind("<Configure>", lambda e: label.config(wraplength=max(e.width - self.S(margin), 120)), add="+")
+
     def _on_wheel(self, e):
-        c = getattr(self, "_settings_canvas", None)
-        if c is None or self.current != "settings" or c.yview() == (0.0, 1.0):
+        c = self._scroll_canvases.get(self.current)
+        if c is None or c.yview() == (0.0, 1.0):
             return
         c.yview_scroll(-1 if e.delta > 0 else 1, "units")
 
