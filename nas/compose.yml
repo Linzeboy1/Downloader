@@ -1,0 +1,12 @@
+services:
+  downloader:
+    build: https://github.com/Linzeboy1/Downloader.git#main:nas
+    container_name: downloader
+    ports:
+      - "8765:8765"
+    environment:
+      PASSWORD: "verander-dit"   # eigen wachtwoord, min. 8 tekens, alleen letters en cijfers
+    user: "1000:100"             # UID:GID van je OMV-gebruiker
+    volumes:
+      - /pad/naar/jouw/map:/downloads
+    restart: unless-stopped
