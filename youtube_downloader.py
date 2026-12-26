@@ -31,7 +31,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-APP_VERSION = "2.6.0"
+APP_VERSION = "2.6.1"
 # Waar de app naar updates zoekt: GitHub "gebruiker/repo" of een https-link naar een update.json.
 # Je kunt dit ook in de app invullen onder Instellingen > Updates.
 DEFAULT_UPDATE_SOURCE = "Linzeboy1/Downloader"
@@ -1194,6 +1194,8 @@ class App:
         root.bind("<Control-Shift-d>", lambda e: self.toggle_dev_key())
         root.bind("<Return>", lambda e: self.current == "download" and self.start())
         self.apply_start_mode()
+        import telefoon
+        telefoon.start(self, MP3_Q, MP4_Q, looks_like_playlist)
         self.log(f"Downloader {APP_VERSION} gestart ({'exe' if FROZEN else 'script'}).")
         if FROZEN and self.cfg.get("auto_update", True):
             root.after(4000, lambda: self.check_updates(manual=False))
