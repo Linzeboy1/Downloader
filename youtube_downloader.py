@@ -31,7 +31,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-APP_VERSION = "2.6.1"
+APP_VERSION = "2.6.1.1"
 # Waar de app naar updates zoekt: GitHub "gebruiker/repo" of een https-link naar een update.json.
 # Je kunt dit ook in de app invullen onder Instellingen > Updates.
 DEFAULT_UPDATE_SOURCE = "Linzeboy1/Downloader"
@@ -1371,11 +1371,18 @@ class App:
             side="left", fill="x", expand=True, ipady=4)
         ttk.Button(fr, text=tr("Kies map"), style="Ghost.TButton", command=self.choose_folder).pack(
             side="left", padx=(8, 0))
+        nas = ttk.Button(fr, text="NAS", style="Ghost.TButton", command=self.use_nas)
+        nas.pack(side="left", padx=(8, 0))
+        nas.bind("<Button-3>", lambda e: self.use_nas(True))  # rechtsklik: andere NAS-map
 
         brow = ttk.Frame(col)
         brow.pack(fill="x", pady=(4, 14))
         self.btn = ttk.Button(brow, text=tr("Downloaden"), style="Accent.TButton", command=self.start)
         self.btn.pack(side="left", fill="x", expand=True)
+        import via_thuis
+        home = ttk.Button(brow, text="Via thuis", style="Ghost.TButton", command=lambda: via_thuis.send(self))
+        home.pack(side="left", padx=(8, 0))
+        home.bind("<Button-3>", lambda e: via_thuis.send(self, True))  # rechtsklik: adres wijzigen
         self.cancel_btn = ttk.Button(brow, text=tr("Annuleren"), style="Cancel.TButton", command=self.cancel_download)
 
         c4 = self.card(col, pady=(0, 0))
@@ -2232,6 +2239,21 @@ class App:
             self.prev_sel.config(text="")
         self.btn.config(text=self.download_label())
 
+    def use_nas(self, pick=False):
+        import json, telefoon
+        c = telefoon.settings()
+        p = c.get("nas_map", "")
+        if pick or not Path(p).is_dir():
+            p = filedialog.askdirectory(title="Kies je NAS-map", parent=self.root)
+            if not p:
+                return
+            p = str(Path(p))
+            c["nas_map"] = p  # de telefoonpagina gebruikt dezelfde map
+            telefoon.CFG.write_text(json.dumps(c, indent=2), encoding="utf-8")
+        self.folder.set(p)
+        self.cfg["folder"] = p
+        save_cfg(self.cfg)
+
     def choose_folder(self):
         p = filedialog.askdirectory(initialdir=self.folder.get(), parent=self.root)
         if p:
@@ -2561,7 +2583,24 @@ class App:
                     kbps = quality if fmt == "mp3" else 192
                     title = self.download_spotify(url, base, merge, kbps, fmt)
                 else:
-                    title = self.download_youtube(url, base, playlist, fmt, merge, quality, job)
+                    try:
+                        title = self.download_youtube(url, base, playlist, fmt, merge, quality, job)
+                    except DownloadCancelled:
+                        raise
+                    except Exception as e:
+                        # Bugfix 2.6.1.1: bij de botcontrole nog een keer met cookies
+                        cookiefile = Path.home() / "youtube_cookies.txt"
+                        profiles = Path(os.environ.get("APPDATA", "")) / "Mozilla" / "Firefox" / "Profiles"
+                        if "not a bot" not in str(e).lower():
+                            raise
+                        if cookiefile.is_file():  # export uit Chrome of Edge
+                            job["cookies"], job["cookiefile"] = "", str(cookiefile)
+                        elif profiles.is_dir() and not job.get("cookies"):
+                            job["cookies"] = "firefox"
+                        else:
+                            raise
+                        self.log("YouTube vraagt om inloggen, opnieuw met cookies...", "warn")
+                        title = self.download_youtube(url, base, playlist, fmt, merge, quality, job)
             ok = True
             if job.get("partial"):
                 self.set_status(tr("Klaar, maar {n} item(s) mislukt. Je kunt het opnieuw proberen via de geschiedenis.",
@@ -2683,6 +2722,8 @@ class App:
                 opts["playlist_items"] = job["items"]
             if job.get("cookies"):
                 opts["cookiesfrombrowser"] = (job["cookies"],)
+            if job.get("cookiefile"):
+                opts["cookiefile"] = job["cookiefile"]
             if trim:
                 opts["download_ranges"] = self.ytdlp.utils.download_range_func(
                     None, [(trim[0] or 0, trim[1] or float("inf"))])
