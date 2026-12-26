@@ -31,7 +31,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-APP_VERSION = "2.6.1.1"
+APP_VERSION = "2.6.1.2"
 # Waar de app naar updates zoekt: GitHub "gebruiker/repo" of een https-link naar een update.json.
 # Je kunt dit ook in de app invullen onder Instellingen > Updates.
 DEFAULT_UPDATE_SOURCE = "Linzeboy1/Downloader"
