@@ -31,7 +31,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-APP_VERSION = "2.6.1.2"
+APP_VERSION = "2.6.1.3"
 # Waar de app naar updates zoekt: GitHub "gebruiker/repo" of een https-link naar een update.json.
 # Je kunt dit ook in de app invullen onder Instellingen > Updates.
 DEFAULT_UPDATE_SOURCE = "Linzeboy1/Downloader"
@@ -1383,6 +1383,8 @@ class App:
         home = ttk.Button(brow, text="Via thuis", style="Ghost.TButton", command=lambda: via_thuis.send(self))
         home.pack(side="left", padx=(8, 0))
         home.bind("<Button-3>", lambda e: via_thuis.send(self, True))  # rechtsklik: adres wijzigen
+        ttk.Button(brow, text="NAS-status", style="Ghost.TButton",
+                   command=lambda: via_thuis.status(self)).pack(side="left", padx=(8, 0))
         self.cancel_btn = ttk.Button(brow, text=tr("Annuleren"), style="Cancel.TButton", command=self.cancel_download)
 
         c4 = self.card(col, pady=(0, 0))
